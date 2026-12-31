@@ -155,10 +155,13 @@ class AgoraVoiceService {
     try {
       await eng.enableAudio();
     } catch (_) {}
+    // Crystal-clear voice: 48 kHz music encoding (64 Kbps mono) instead of the
+    // low-bitrate speech profile, with the chat-room scenario so the SDK keeps
+    // full voice quality while players keep opening/closing their mics.
     try {
       await eng.setAudioProfile(
-        profile: AudioProfileType.audioProfileSpeechStandard,
-        scenario: AudioScenarioType.audioScenarioDefault,
+        profile: AudioProfileType.audioProfileMusicStandard,
+        scenario: AudioScenarioType.audioScenarioChatroom,
       );
     } catch (_) {}
     try {

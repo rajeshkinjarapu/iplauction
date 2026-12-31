@@ -1366,6 +1366,16 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         style: AppFonts.display(size: 18, color: Colors.white, tabular: false),
                       ),
                     ),
+                    if (!widget.isSolo && r.liveVoiceEnabled && r.status != 'COMPLETED')
+                      _HeaderVoiceButton(
+                        joined: _agoraVoice.joined,
+                        joining: _agoraVoice.joining,
+                        muted: _agoraVoice.muted,
+                        speaking: _agoraVoice.isSomeoneSpeaking,
+                        count: _agoraVoice.participantCount,
+                        onTap: () => _onHeaderVoiceTap(r),
+                      ),
+                    const SizedBox(width: 6),
                     IconButton(
                       onPressed: _openResults,
                       icon: Container(
@@ -3955,6 +3965,91 @@ class _TactilePassButtonState extends State<_TactilePassButton> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderVoiceButton extends StatelessWidget {
+  final bool joined;
+  final bool joining;
+  final bool muted;
+  final bool speaking;
+  final int count;
+  final VoidCallback onTap;
+
+  const _HeaderVoiceButton({
+    required this.joined,
+    required this.joining,
+    required this.muted,
+    required this.speaking,
+    required this.count,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg;
+    final Color border;
+    final String label;
+    final IconData icon;
+
+    if (joining) {
+      bg = const Color(0x33FFFFFF);
+      border = const Color(0x80F5B700);
+      label = '';
+      icon = Icons.headset_mic_rounded;
+    } else if (!joined) {
+      bg = const Color(0x1FFFFFFF);
+      border = const Color(0x73F5B700);
+      label = 'VOICE';
+      icon = Icons.headset_mic_rounded;
+    } else if (muted) {
+      bg = const Color(0xFFDC2626);
+      border = const Color(0xFFFCA5A5);
+      label = 'MUTED';
+      icon = Icons.mic_off_rounded;
+    } else {
+      bg = speaking ? const Color(0xFF059669) : const Color(0x33059669);
+      border = const Color(0xFF6EE7B7);
+      label = '$count LIVE';
+      icon = Icons.mic_rounded;
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: border, width: 1.2),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (joining)
+              const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5B700)),
+              )
+            else
+              Icon(icon, size: 16, color: Colors.white),
+            if (!joining) ...[
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
