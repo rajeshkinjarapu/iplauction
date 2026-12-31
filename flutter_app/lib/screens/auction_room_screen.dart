@@ -645,33 +645,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     }
   }
 
-  Future<void> _confirmFinishSolo() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Theme(
-        data: ThemeData.light(useMaterial3: true),
-        child: AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Finish Auction?', style: TextStyle(fontWeight: FontWeight.w900, color: _ink)),
-          content: const Text(
-            'Simulate all remaining players among the AI teams and jump straight to final squads & ratings?',
-            style: TextStyle(color: _muted, fontSize: 13),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep Playing')),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB45309), foregroundColor: Colors.white),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Finish Now', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok == true) _local?.finishAuctionFast();
-  }
-
   void _openResults() {
     final r = _room;
     if (r == null) return;
@@ -1827,8 +1800,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
 
-            // UNIFIED BROADCAST HOST CONTROL DOCK (Pause | Sell Now | Finish / More)
-            if (isHost && r.status != 'COMPLETED')
+            // ONLINE HOST CONTROL DOCK (Pause | SOLD | More ▾) — solo rooms run fully automatically
+            if (isHost && !widget.isSolo && r.status != 'COMPLETED')
               Container(
                 margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 padding: const EdgeInsets.all(6),
@@ -1865,10 +1838,10 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         ),
                         const SizedBox(width: 6),
 
-                        // 2. Context-Smart Primary Host Action (Skip Wait in Flash | Sell Now / SOLD when bid exists)
+                        // 2. Context-Smart Primary Host Action (Skip Wait in Flash | SOLD when bid exists)
                         Expanded(
                           child: _ControlBarBtn(
-                            label: isFlash ? 'Skip Wait' : (widget.isSolo ? 'Sell Now' : 'SOLD'),
+                            label: isFlash ? 'Skip Wait' : 'SOLD',
                             icon: isFlash ? Icons.skip_next_rounded : Icons.gavel_rounded,
                             color: _emerald,
                             tintBg: const Color(0xFFECFDF5),
@@ -1880,20 +1853,9 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         ),
                         const SizedBox(width: 6),
 
-                        // 3. Finish (Solo) OR More ▾ Menu (Online Host)
-                        if (widget.isSolo)
-                          Expanded(
-                            child: _ControlBarBtn(
-                              label: 'Finish',
-                              icon: Icons.fast_forward_rounded,
-                              color: const Color(0xFFB45309),
-                              tintBg: const Color(0xFFFFFBEB),
-                              onTap: _confirmFinishSolo,
-                            ),
-                          )
-                        else
-                          Expanded(
-                            child: PopupMenuButton<String>(
+                        // 3. More ▾ Menu (Host)
+                        Expanded(
+                          child: PopupMenuButton<String>(
                               color: Colors.white,
                               elevation: 10,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
