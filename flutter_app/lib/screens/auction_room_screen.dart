@@ -789,75 +789,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
-  Widget _buildHeaderSubtitle(AuctionRoomSnapshot r) {
-    final isCompleted = r.status == 'COMPLETED';
-    final statusLabel = isCompleted
-        ? 'Completed • ${r.soldCount}/${r.totalCount} Sold'
-        : r.status == 'PAUSED'
-            ? 'Paused'
-            : r.status == 'LIVE' || r.status == 'SOLD_FLASH' || r.status == 'UNSOLD_FLASH'
-                ? 'LIVE'
-                : r.status;
-
-    if (isCompleted || widget.isSolo) {
-      return Text(
-        widget.isSolo ? 'Solo vs Bots • $statusLabel' : statusLabel,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFFCBD5E1),
-          height: 1.15,
-        ),
-      );
-    }
-
-    final claimed = r.teams.where((t) => t.ownerClientId != null && t.ownerClientId!.isNotEmpty).toList();
-    if (claimed.isEmpty) {
-      return Text(
-        statusLabel,
-        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFCBD5E1), height: 1.15),
-      );
-    }
-    final onlineCount = claimed.where((t) => _isTeamOwnerOnline(r, t)).length;
-    final allOnline = onlineCount == claimed.length;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _openPresenceSheet(r),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6.5,
-            height: 6.5,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: allOnline ? const Color(0xFF34D399) : const Color(0xFFF59E0B),
-            ),
-          ),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              '$onlineCount/${claimed.length} Online • $statusLabel',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 10.6,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFFE2E8F0),
-                height: 1.15,
-              ),
-            ),
-          ),
-          const SizedBox(width: 2),
-          const Icon(Icons.keyboard_arrow_down_rounded, size: 13.5, color: Color(0xFFCBD5E1)),
-        ],
-      ),
-    );
-  }
-
   Widget _buildTtsVoicePill() {
     final muted = _voice.isMuted;
     return GestureDetector(
@@ -1428,19 +1359,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                       },
                     ),
                     Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            pageTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppFonts.display(size: 18, color: Colors.white, tabular: false),
-                          ),
-                          const SizedBox(height: 1.5),
-                          _buildHeaderSubtitle(r),
-                        ],
+                      child: Text(
+                        pageTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.display(size: 18, color: Colors.white, tabular: false),
                       ),
                     ),
                     IconButton(
@@ -1777,8 +1700,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                 : 'OPEN')
                             : '');
                     final passLabel = widget.isSolo
-                        ? 'PASS'
-                        : 'PASS${r.passedBy.isNotEmpty ? ' ${r.passedBy.length}/${r.passRequired}' : ''}';
+                        ? 'UNSOLD'
+                        : 'UNSOLD${r.passedBy.isNotEmpty ? ' ${r.passedBy.length}/${r.passRequired}' : ''}';
 
                     return Row(
                       children: [
@@ -1787,15 +1710,18 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                           enabled: canBid,
                           onTap: canBid ? _passLot : null,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: _TactileBidButton(
-                            enabled: canBid,
-                            isLeading: iAmHighest,
-                            topLabel: iAmHighest ? 'YOU LEAD THIS BID' : (r.status == 'PAUSED' ? 'AUCTION PAUSED' : 'TAP TO BID'),
-                            amountText: displayAmt,
-                            badgeText: badgeLabel,
-                            onTap: canBid ? _bid : null,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: _TactileBidButton(
+                              enabled: canBid,
+                              isLeading: iAmHighest,
+                              topLabel: iAmHighest ? 'YOU LEAD THIS BID' : (r.status == 'PAUSED' ? 'AUCTION PAUSED' : 'TAP TO BID'),
+                              amountText: displayAmt,
+                              badgeText: badgeLabel,
+                              onTap: canBid ? _bid : null,
+                            ),
                           ),
                         ),
                       ],
@@ -1986,7 +1912,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               ),
             ],
 
-            // PREMIUM 5-TAB BOTTOM NAVIGATION BAR (Pool | Teams | [BIDS] | Squad | Chat) wrapped in SafeArea!
+            // PREMIUM 5-TAB BOTTOM NAVIGATION BAR (Pool | Teams | Bids | Squad | Chat) — uniformly styled
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -2002,140 +1928,57 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               child: SafeArea(
                 bottom: true,
                 top: false,
-                child: SizedBox(
-                  height: 64,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
-                        child: Row(
-                          children: [
-                            _BottomNavItem(
-                              icon: Icons.groups_2_rounded,
-                              label: 'Pool',
-                              active: _navIndex == 0,
-                              onTap: () {
-                                setState(() => _navIndex = 0);
-                                _tabCtrl.animateTo(0);
-                              },
-                            ),
-                            _BottomNavItem(
-                              icon: Icons.shield_rounded,
-                              label: 'Teams',
-                              active: _navIndex == 1,
-                              onTap: () {
-                                setState(() => _navIndex = 1);
-                                _tabCtrl.animateTo(1);
-                              },
-                            ),
-                            // Center spacer reserved for floating round BIDS button
-                            const Expanded(child: SizedBox.shrink()),
-                            _BottomNavItem(
-                              icon: Icons.workspace_premium_rounded,
-                              label: 'Squad',
-                              badge: (myTeam != null && myTeam.players.isNotEmpty) ? myTeam.players.length : null,
-                              active: _navIndex == 3,
-                              onTap: () {
-                                setState(() => _navIndex = 3);
-                                _tabCtrl.animateTo(3);
-                              },
-                            ),
-                            _BottomNavItem(
-                              icon: Icons.chat_bubble_rounded,
-                              label: 'Chat',
-                              active: _navIndex == 4,
-                              onTap: () {
-                                setState(() => _navIndex = 4);
-                                _tabCtrl.animateTo(4);
-                              },
-                            ),
-                          ],
-                        ),
+                      _BottomNavItem(
+                        icon: Icons.groups_2_rounded,
+                        label: 'Pool',
+                        active: _navIndex == 0,
+                        onTap: () {
+                          setState(() => _navIndex = 0);
+                          _tabCtrl.animateTo(0);
+                        },
                       ),
-                      // Elevated Center Round BIDS Button
-                      Positioned(
-                        top: -20,
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() => _navIndex = 2);
-                            _tabCtrl.animateTo(2);
-                          },
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 180),
-                                    width: 60,
-                                    height: 60,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: LinearGradient(
-                                        colors: _navIndex == 2
-                                            ? const [_navyDark, _navy]
-                                            : const [Color(0xFF1E3A8A), Color(0xFF0E2666)],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      border: Border.all(
-                                        color: _navIndex == 2 ? _gold : Colors.white,
-                                        width: _navIndex == 2 ? 3 : 3,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: (_navIndex == 2 ? _navyDark : _navy).withOpacity(0.34),
-                                          blurRadius: 14,
-                                          offset: const Offset(0, 6),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Icon(
-                                      Icons.gavel_rounded,
-                                      size: 27,
-                                      color: _navIndex == 2 ? _gold : Colors.white,
-                                    ),
-                                  ),
-                                  if (r.bidHistory.isNotEmpty)
-                                    Positioned(
-                                      top: -2,
-                                      right: -2,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: _gold,
-                                          borderRadius: BorderRadius.circular(999),
-                                          border: Border.all(color: Colors.white, width: 1.8),
-                                        ),
-                                        child: Text(
-                                          '${r.bidHistory.length}',
-                                          style: const TextStyle(
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w900,
-                                            color: _navyDark,
-                                            height: 1.1,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                'Bids',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: _navIndex == 2 ? _navyDark : _muted,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      _BottomNavItem(
+                        icon: Icons.shield_rounded,
+                        label: 'Teams',
+                        active: _navIndex == 1,
+                        onTap: () {
+                          setState(() => _navIndex = 1);
+                          _tabCtrl.animateTo(1);
+                        },
+                      ),
+                      _BottomNavItem(
+                        icon: Icons.gavel_rounded,
+                        label: 'Bids',
+                        badge: r.bidHistory.isNotEmpty ? r.bidHistory.length : null,
+                        active: _navIndex == 2,
+                        onTap: () {
+                          setState(() => _navIndex = 2);
+                          _tabCtrl.animateTo(2);
+                        },
+                      ),
+                      _BottomNavItem(
+                        icon: Icons.workspace_premium_rounded,
+                        label: 'Squad',
+                        badge: (myTeam != null && myTeam.players.isNotEmpty) ? myTeam.players.length : null,
+                        active: _navIndex == 3,
+                        onTap: () {
+                          setState(() => _navIndex = 3);
+                          _tabCtrl.animateTo(3);
+                        },
+                      ),
+                      _BottomNavItem(
+                        icon: Icons.chat_bubble_rounded,
+                        label: 'Chat',
+                        active: _navIndex == 4,
+                        onTap: () {
+                          setState(() => _navIndex = 4);
+                          _tabCtrl.animateTo(4);
+                        },
                       ),
                     ],
                   ),
@@ -3730,47 +3573,87 @@ class _PlayerPortraitAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
+        Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 144,
+              height: 206,
+              padding: const EdgeInsets.all(3.5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                gradient: LinearGradient(
+                  colors: [const Color(0xFFF5B700), const Color(0xFF0E2666), accentColor],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0A1638).withOpacity(0.22),
+                    blurRadius: 22,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Container(
+                  color: const Color(0xFF0F1A36),
+                  child: Image.network(
+                    photoUrl,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    loadingBuilder: (context, child, progress) {
+                      if (progress == null) return child;
+                      return _fallback();
+                    },
+                    errorBuilder: (_, __, ___) => _fallback(),
+                  ),
+                ),
+              ),
+            ),
+            // Blind Mode: star rating hidden during live auction so real stats & strategy win!
+          ],
+        ),
+        const SizedBox(height: 9),
+        // Full Name Plate — broadcast style box right under the player image
         Container(
           width: 144,
-          height: 206,
-          padding: const EdgeInsets.all(3.5),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            gradient: LinearGradient(
-              colors: [const Color(0xFFF5B700), const Color(0xFF0E2666), accentColor],
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0A1638), Color(0xFF0E2666)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFF5B700).withOpacity(0.6), width: 1.3),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF0A1638).withOpacity(0.22),
-                blurRadius: 22,
-                offset: const Offset(0, 10),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: Container(
-              color: const Color(0xFF0F1A36),
-              child: Image.network(
-                photoUrl,
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return _fallback();
-                },
-                errorBuilder: (_, __, ___) => _fallback(),
-              ),
+          child: Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+              height: 1.15,
+              letterSpacing: 0.1,
             ),
           ),
         ),
-        // Blind Mode: star rating hidden during live auction so real stats & strategy win!
       ],
     );
   }
@@ -4099,14 +3982,52 @@ class _TactileBidButton extends StatefulWidget {
   State<_TactileBidButton> createState() => _TactileBidButtonState();
 }
 
-class _TactileBidButtonState extends State<_TactileBidButton> {
+class _TactileBidButtonState extends State<_TactileBidButton> with SingleTickerProviderStateMixin {
+  static const double _size = 116;
+
   bool _pressed = false;
   bool _flash = false;
   Timer? _flashTimer;
+  late final AnimationController _strikeCtrl;
+  late final Animation<double> _gavelSwing;
+  late final Animation<double> _ringT;
+
+  @override
+  void initState() {
+    super.initState();
+    _strikeCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 620),
+    );
+    // Gavel strike: raise back, smash down, recoil, settle back.
+    _gavelSwing = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 0.0, end: -0.62).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 24,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: -0.62, end: 0.34).chain(CurveTween(curve: Curves.easeInCubic)),
+        weight: 26,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 0.34, end: -0.14).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 24,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: -0.14, end: 0.0).chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 26,
+      ),
+    ]).animate(_strikeCtrl);
+    _ringT = CurvedAnimation(
+      parent: _strikeCtrl,
+      curve: const Interval(0.42, 1.0, curve: Curves.easeOutCubic),
+    );
+  }
 
   @override
   void dispose() {
     _flashTimer?.cancel();
+    _strikeCtrl.dispose();
     super.dispose();
   }
 
@@ -4117,9 +4038,10 @@ class _TactileBidButtonState extends State<_TactileBidButton> {
   void _handleTap() {
     _setPressed(false);
     HapticFeedback.mediumImpact();
+    _strikeCtrl.forward(from: 0);
     _flashTimer?.cancel();
     setState(() => _flash = true);
-    _flashTimer = Timer(const Duration(milliseconds: 140), () {
+    _flashTimer = Timer(const Duration(milliseconds: 150), () {
       if (mounted) setState(() => _flash = false);
     });
     widget.onTap?.call();
@@ -4154,122 +4076,162 @@ class _TactileBidButtonState extends State<_TactileBidButton> {
             ? Colors.white
             : const Color(0xFF64748B);
 
-    return GestureDetector(
-      onTapDown: active ? (_) => _setPressed(true) : null,
-      onTapUp: active ? (_) => _handleTap() : null,
-      onTapCancel: () => _setPressed(false),
-      child: AnimatedScale(
-        scale: _pressed ? 0.955 : 1.0,
-        duration: Duration(milliseconds: _pressed ? 75 : 170),
-        curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          height: 68,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              colors: gradColors,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              if (active || leading)
-                BoxShadow(
-                  color: glowColor,
-                  blurRadius: _pressed ? 8 : 18,
-                  offset: Offset(0, _pressed ? 2 : 7),
-                ),
-              BoxShadow(
-                color: lipColor,
-                blurRadius: 0,
-                offset: Offset(0, _pressed ? 1 : 3.2),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: Stack(
-              children: [
-                // Subtle Studio Glass Top Gloss Sheen
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 30,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.white.withOpacity(leading ? 0.34 : (active ? 0.22 : 0.12)),
-                          Colors.white.withOpacity(0.0),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                    ),
-                  ),
-                ),
-                // Crisp Tactile Tap Flash Pulse
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedOpacity(
-                      opacity: _flash ? 0.32 : 0.0,
-                      duration: const Duration(milliseconds: 130),
-                      child: const ColoredBox(color: Colors.white),
-                    ),
-                  ),
-                ),
-                // Main Button Content
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 13),
-                  child: Row(
-                    children: [
-                      // Circular Gavel / Crown Icon Medallion
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: 40,
-                        height: 40,
+    final ringColor = leading
+        ? const Color(0xFFF59E0B)
+        : active
+            ? const Color(0xFF34D399)
+            : const Color(0xFFCBD5E1);
+
+    return SizedBox(
+      width: _size,
+      height: _size + 6,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          // Impact shockwave ring — gavel smash feedback
+          Positioned(
+            top: 3,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _ringT,
+                builder: (context, _) {
+                  final t = _ringT.value;
+                  if (t <= 0) return const SizedBox(width: _size, height: _size);
+                  return Opacity(
+                    opacity: (1 - t) * 0.55,
+                    child: Transform.scale(
+                      scale: 1 + 0.45 * t,
+                      child: Container(
+                        width: _size,
+                        height: _size,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: leading
-                              ? const Color(0xFF0A1638).withOpacity(0.14)
-                              : active
-                                  ? Colors.white.withOpacity(0.22)
-                                  : Colors.black.withOpacity(0.06),
-                          border: Border.all(
-                            color: leading
-                                ? const Color(0xFF0A1638).withOpacity(0.12)
-                                : active
-                                    ? Colors.white.withOpacity(0.32)
-                                    : Colors.transparent,
-                            width: 1.2,
-                          ),
-                        ),
-                        child: Icon(
-                          leading ? Icons.verified_rounded : Icons.gavel_rounded,
-                          size: 21,
-                          color: fgColor,
+                          border: Border.all(color: ringColor, width: 3.5),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      // Label + Sliding Bid Amount Roll
-                      Expanded(
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          // Main round bid button
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: active ? (_) => _setPressed(true) : null,
+            onTapUp: active ? (_) => _handleTap() : null,
+            onTapCancel: () => _setPressed(false),
+            child: AnimatedScale(
+              scale: _pressed ? 0.93 : 1.0,
+              duration: Duration(milliseconds: _pressed ? 75 : 170),
+              curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                width: _size,
+                height: _size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: gradColors,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  border: Border.all(
+                    color: leading
+                        ? const Color(0xFFFDE047).withOpacity(0.9)
+                        : active
+                            ? Colors.white.withOpacity(0.55)
+                            : const Color(0xFFE2E8F0),
+                    width: 1.6,
+                  ),
+                  boxShadow: [
+                    if (active || leading)
+                      BoxShadow(
+                        color: glowColor,
+                        blurRadius: _pressed ? 10 : 22,
+                        offset: Offset(0, _pressed ? 2 : 9),
+                      ),
+                    BoxShadow(
+                      color: lipColor,
+                      blurRadius: 0,
+                      offset: Offset(0, _pressed ? 1.5 : 4),
+                    ),
+                  ],
+                ),
+                child: ClipOval(
+                  child: Stack(
+                    children: [
+                      // Studio glass top gloss sheen
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: _size * 0.5,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.white.withOpacity(leading ? 0.38 : (active ? 0.26 : 0.14)),
+                                Colors.white.withOpacity(0.0),
+                              ],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Crisp tactile tap flash pulse
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedOpacity(
+                            opacity: _flash ? 0.34 : 0.0,
+                            duration: const Duration(milliseconds: 130),
+                            child: const ColoredBox(color: Colors.white),
+                          ),
+                        ),
+                      ),
+                      // Content
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 11),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               widget.topLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 9.0,
+                                fontSize: 8.4,
                                 fontWeight: FontWeight.w900,
-                                letterSpacing: 0.9,
-                                color: fgColor.withOpacity(leading ? 0.78 : (active ? 0.88 : 0.8)),
+                                letterSpacing: 0.7,
+                                color: fgColor.withOpacity(leading ? 0.8 : (active ? 0.9 : 0.8)),
                               ),
                             ),
+                            const SizedBox(height: 2),
+                            // Animated gavel — swings back and smashes down on tap
+                            AnimatedBuilder(
+                              animation: _gavelSwing,
+                              builder: (context, child) {
+                                final a = _gavelSwing.value;
+                                return Transform.translate(
+                                  offset: Offset(0, a > 0 ? a * 6 : 0),
+                                  child: Transform.rotate(
+                                    angle: a,
+                                    alignment: Alignment.bottomLeft,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: Icon(
+                                leading ? Icons.verified_rounded : Icons.gavel_rounded,
+                                size: 31,
+                                color: fgColor,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
                             AnimatedSwitcher(
                               duration: const Duration(milliseconds: 190),
                               switchInCurve: Curves.easeOutCubic,
@@ -4292,7 +4254,7 @@ class _TactileBidButtonState extends State<_TactileBidButton> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppFonts.display(
-                                  size: 21.5,
+                                  size: 17.5,
                                   height: 1.06,
                                   color: fgColor,
                                 ),
@@ -4301,38 +4263,48 @@ class _TactileBidButtonState extends State<_TactileBidButton> {
                           ],
                         ),
                       ),
-                      // Right-Side Increment / Status Pill
-                      if (widget.badgeText.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
-                          decoration: BoxDecoration(
-                            color: leading
-                                ? const Color(0xFF0A1638)
-                                : Colors.white.withOpacity(0.22),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: leading
-                                  ? const Color(0xFFFDE047).withOpacity(0.5)
-                                  : Colors.white.withOpacity(0.32),
-                            ),
-                          ),
-                          child: Text(
-                            widget.badgeText,
-                            style: TextStyle(
-                              fontSize: 9.6,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.3,
-                              color: leading ? const Color(0xFFFDE047) : Colors.white,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+          // Floating increment / status badge
+          if (widget.badgeText.isNotEmpty)
+            Positioned(
+              top: -2,
+              right: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                decoration: BoxDecoration(
+                  color: leading ? const Color(0xFF0A1638) : const Color(0xFF059669),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: leading
+                        ? const Color(0xFFFDE047).withOpacity(0.6)
+                        : Colors.white.withOpacity(0.5),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0A1638).withOpacity(0.28),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  widget.badgeText,
+                  style: TextStyle(
+                    fontSize: 9.6,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.3,
+                    color: leading ? const Color(0xFFFDE047) : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
