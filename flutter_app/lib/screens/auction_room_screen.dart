@@ -2028,7 +2028,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _BottomNavItem(
                         icon: Icons.groups_2_rounded,
