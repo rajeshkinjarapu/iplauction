@@ -302,7 +302,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                               ),
                           ],
                         ),
-                        FilledButton.icon(
+                        FilledButton(
                           onPressed: () {
                             Clipboard.setData(ClipboardData(text: r.code));
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -312,10 +312,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           style: FilledButton.styleFrom(
                             backgroundColor: _gold,
                             foregroundColor: Colors.black,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(46, 46),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
-                          icon: const Icon(Icons.copy_rounded, size: 16),
-                          label: const Text('COPY', style: TextStyle(fontWeight: FontWeight.w900)),
+                          child: const Icon(Icons.copy_rounded, size: 20),
                         ),
                       ],
                     ),
@@ -495,6 +496,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(20),
                               child: Stack(
+                                fit: StackFit.expand,
                                 children: [
                                   // Top Franchise Color Accent Bar
                                   Positioned(
@@ -503,76 +505,30 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                     right: 0,
                                     child: Container(height: 5, color: bg),
                                   ),
-                                  // Subtle Watermark Code
-                                  Positioned(
-                                    right: -6,
-                                    bottom: -10,
-                                    child: Text(
-                                      t.code,
-                                      style: TextStyle(
-                                        fontSize: 44,
-                                        fontWeight: FontWeight.w900,
-                                        color: bg.withOpacity(0.07),
-                                        letterSpacing: 1,
+                                  // Full-card Team Logo (only the logo image)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(10, 15, 10, 12),
+                                    child: TeamLogoBadge(
+                                      code: t.code,
+                                      hexColor: t.color,
+                                      textHexColor: t.textColor,
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      padding: const EdgeInsets.all(4),
+                                      roundedCard: true,
+                                    ),
+                                  ),
+                                  // Claimed by someone else -> dim + simple check
+                                  if (t.ownerName != null && !isMine)
+                                    Container(
+                                      color: const Color(0xFF0F172A).withOpacity(0.45),
+                                      alignment: Alignment.center,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(7),
+                                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                                        child: Icon(Icons.check_rounded, size: 18, color: bg),
                                       ),
                                     ),
-                                  ),
-                                  // Main Full-Width Logo Box & Team Info
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Expanded(
-                                          child: TeamLogoBadge(
-                                            code: t.code,
-                                            hexColor: t.color,
-                                            textHexColor: t.textColor,
-                                            width: double.infinity,
-                                            height: double.infinity,
-                                            padding: const EdgeInsets.all(6),
-                                            roundedCard: true,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 7),
-                                        Text(t.code, style: const TextStyle(color: _ink, fontSize: 15.5, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
-                                        Text(
-                                          t.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(color: _muted, fontSize: 9.5, fontWeight: FontWeight.w700),
-                                        ),
-                                        const SizedBox(height: 5),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: isMine
-                                                ? bg
-                                                : t.ownerName != null
-                                                    ? const Color(0xFF0F172A)
-                                                    : bg.withOpacity(0.14),
-                                            borderRadius: BorderRadius.circular(999),
-                                          ),
-                                          child: Text(
-                                            isMine ? '✓ YOUR TEAM' : (t.ownerName ?? 'OPEN'),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: isMine
-                                                  ? AuctionFormatters.hexToColor(t.textColor, fallback: Colors.white)
-                                                  : t.ownerName != null
-                                                      ? Colors.white
-                                                      : _ink,
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: 0.3,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                   // Check badge on top of logo corner when claimed by user
                                   if (isMine)
                                     Positioned(
