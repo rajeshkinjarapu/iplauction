@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../config/app_config.dart';
 import '../config/app_fonts.dart';
 import '../data/ipl_preset.dart';
@@ -509,6 +510,78 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
   }
 
+  /// Voice join failures stay on screen (and can be copied) so the exact reason
+  /// is readable instead of disappearing with a 2-second snackbar.
+  Future<void> _showVoiceError(String text) async {
+    final needsSettings = text.toLowerCase().contains('microphone');
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Row(
+          children: [
+            Icon(Icons.mic_off_rounded, color: Color(0xFFDC2626), size: 22),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text('Live Voice failed', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink)),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFCA5A5)),
+              ),
+              child: SelectableText(
+                text,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF7F1D1D)),
+              ),
+            ),
+            if (needsSettings) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'Allow Microphone permission for this app, then tap JOIN VOICE again.',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _muted),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) _showMsg('Copied.');
+            },
+            child: const Text('COPY', style: TextStyle(fontWeight: FontWeight.w900)),
+          ),
+          if (needsSettings)
+            TextButton(
+              onPressed: () async {
+                await openAppSettings();
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('SETTINGS', style: TextStyle(fontWeight: FontWeight.w900)),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: FilledButton.styleFrom(backgroundColor: _navy, foregroundColor: Colors.white),
+            child: const Text('OK', style: TextStyle(fontWeight: FontWeight.w900)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _host(String action) {
     final r = _room;
     if (r == null) return;
@@ -908,6 +981,20 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                     color: joined ? (speaking ? _emerald : _muted) : const Color(0xFFCBD5E1),
                   ),
                 ),
+                if (!joined && (_agoraVoice.lastError ?? '').isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      _agoraVoice.lastError!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 9.6,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFFCA5A5),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1035,7 +1122,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     if (!_agoraVoice.joined) {
       if (_agoraVoice.joining) return;
       final err = await _agoraVoice.joinRoom(r.code);
-      if (err != null && mounted) _showMsg(err);
+      if (err != null && mounted) await _showVoiceError(err);
       return;
     }
     if (!mounted) return;
