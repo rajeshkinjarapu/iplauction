@@ -143,74 +143,59 @@ function computeSmartMaxBid(room, team) {
   const rules = room.rules || {};
   const mode = room.mode || 'MEGA';
   const minReq = Number(rules.minSquad) || (mode === 'SPRINT_5' ? 5 : mode === 'CLASSIC_11' ? 11 : 15);
-  const maxSquad = Number(rules.maxSquad) || 18;
   const totalPurse = Number(rules.purse) || 12000;
   const minBase = rules.currencyMode === 'LAKHS' ? 50 : Math.max(10, Number(rules.customIncrement) || 50);
   const squad = Array.isArray(team.players) ? team.players : [];
 
   const slotsNeededForMin = Math.max(0, minReq - squad.length);
-  const slotsLeftForMax = Math.max(0, maxSquad - squad.length);
   const remainingPending = Number(room.counts?.upcoming) || 0;
   const fairPerSlot = totalPurse / Math.max(1, minReq);
 
   const pScore = computePlayerStatScore(player);
-  const expectedPrice = Math.max(player.basePrice || minBase, fairPerSlot * (pScore / 82));
+  const basePrice = player.basePrice || minBase;
+  const expectedPrice = Math.max(basePrice, fairPerSlot * (pScore / 82));
+  // Hard ceiling: never spend purse that is still needed to fill the remaining minimum squad
+  const hardCap = Math.max(basePrice, team.purse - getMinReserve(rules, squad.length + 1));
 
-  // Hard qualification guard: if running out of lots before meeting minSquad, grab cheap players
-  if (slotsNeededForMin > 0 && remainingPending <= slotsNeededForMin * 2.2) {
-    if (player.basePrice <= Math.max(minBase * 2, team.purse / Math.max(1, slotsNeededForMin))) {
-      return Math.min(team.purse - getMinReserve(rules, squad.length + 1), Math.max(player.basePrice, expectedPrice * 1.05));
+  // ── PRIORITY 1: QUALIFICATION ─────────────────────────────────────────────
+  // minSquad is the #1 ranking key, so secure it before chasing any upgrade.
+  if (slotsNeededForMin > 0) {
+    const runningOut = remainingPending <= slotsNeededForMin * 2.2 || slotsNeededForMin <= 2;
+    if (runningOut) {
+      // Endgame: pay up to a safe ceiling so we never finish disqualified
+      return Math.floor(Math.min(hardCap, Math.max(basePrice, expectedPrice * 2.2)));
     }
+    const perSlotBudget = team.purse / Math.max(1, slotsNeededForMin);
+    const fair = Math.max(basePrice, perSlotBudget * 1.15);
+    const premium = pScore >= 86 ? 1.2 : 1.05; // still chase elite talent while filling slots
+    return Math.floor(Math.min(hardCap, Math.max(basePrice, Math.max(fair, expectedPrice * premium))));
   }
 
-  // After meeting minSquad, only chase clear upgrades to Top 11/Top 5 or missing specialists
+  // ── PRIORITY 2: BUY ONLY GENUINE UPGRADES (maximise the winning score) ─────
   const before = scoreSquad(squad, rules, mode, team.purse);
   const simulatedBuy = { ...player, soldPrice: expectedPrice };
   const after = scoreSquad([...squad, simulatedBuy], rules, mode, Math.max(0, team.purse - expectedPrice));
+  const deltaOverall = after.overall - before.overall;
+  const deltaStats = after.statsScore - before.statsScore;
   const deltaBalance = after.balance - before.balance;
   const deltaChemistry = after.chemistry - before.chemistry;
-  const deltaStats = after.statsScore - before.statsScore;
 
-  // Protect overseas quota for strong impact or missing specialist
+  // Never bust the overseas quota on a low-impact pick
   const osUsed = squad.filter((p) => p.overseas).length;
   const osLeft = Math.max(0, (Number(rules.maxOverseas) || 8) - osUsed);
-  if (player.overseas && osLeft <= 2 && pScore < 82 && deltaBalance < 10) {
-    return 0;
-  }
+  if (player.overseas && osLeft === 0) return 0;
 
-  // Value multiplier based on genuine marginal gain to our squad evaluation
-  let multiplier = 0.96;
-  if (deltaStats > 1.2) multiplier += 0.14;
-  else if (deltaStats > 0.4) multiplier += 0.07;
-  else if (slotsNeededForMin === 0 && deltaBalance <= 0 && deltaChemistry <= 0) {
-    // Already qualified and doesn't upgrade Top XI or fill a missing role/trait
-    return 0;
-  }
+  // Not a real upgrade for the winning formula → save the purse
+  if (deltaOverall <= 0 && deltaStats <= 0.4 && deltaBalance <= 0 && deltaChemistry <= 0) return 0;
 
-  if (deltaBalance >= 15) multiplier += 0.22; // critical missing role (e.g. first WK)
-  else if (deltaBalance >= 5) multiplier += 0.10; // missing phase trait (death/spin/finisher/pp)
+  let factor = 0.9; // disciplined baseline (protects the value-for-money score)
+  if (deltaOverall >= 2 || deltaStats >= 1.6) factor = 1.30;
+  else if (deltaOverall >= 1 || deltaStats >= 0.8) factor = 1.15;
+  else factor = 1.0;
+  if (deltaBalance >= 15) factor += 0.20; // completes a required role (WK/BAT/BOWL/AR)
+  if (deltaChemistry >= 20) factor += 0.10; // captain / opener-anchor chemistry boost
 
-  if (deltaChemistry >= 20) multiplier += 0.16; // missing captain or opener/anchor
-  else if (deltaChemistry >= 10) multiplier += 0.08;
-
-  // Full-random pacing: keep reserve healthy while many slots remain
-  const maxSpendThisLot = Math.max(
-    player.basePrice || minBase,
-    team.purse - getMinReserve(rules, squad.length + 1)
-  );
-  const budgetCap = expectedPrice * Math.min(1.32, Math.max(0.75, multiplier));
-
-  // If still short of minSquad, don't blow >35% of remaining purse on a single non-elite lot
-  const pacingCap = slotsNeededForMin >= 4 && pScore < 88
-    ? Math.max(player.basePrice || minBase, (team.purse / Math.max(1, slotsNeededForMin)) * 2.1)
-    : maxSpendThisLot;
-
-  // Once minSquad is reached, stay disciplined to protect purseLeft tie-breaker
-  if (slotsNeededForMin === 0 && slotsLeftForMax > 0) {
-    return Math.min(maxSpendThisLot, expectedPrice * (deltaStats > 1.0 || deltaBalance > 0 ? 1.05 : 0.85));
-  }
-
-  return Math.floor(Math.min(maxSpendThisLot, budgetCap, pacingCap));
+  return Math.floor(Math.min(hardCap, expectedPrice * factor));
 }
 
 async function loginBot() {
