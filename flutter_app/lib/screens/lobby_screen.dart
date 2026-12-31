@@ -6,6 +6,7 @@ import '../services/socket_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/team_logo_badge.dart';
 import 'auction_room_screen.dart';
+import 'winning_rules_screen.dart';
 
 class LobbyScreen extends StatefulWidget {
   final String roomCode;
@@ -29,6 +30,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   AuctionRoomSnapshot? _room;
   bool _connected = false;
   bool _navigatedToArena = false;
+  bool _rulesShown = false; // Winning Rules page opened once after team selection
   int _tabIndex = 0; // 0 = Franchises, 1 = Joined Players
 
   @override
@@ -40,6 +42,20 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _socket.onRoomState = (snap) {
       if (!mounted) return;
       setState(() => _room = snap);
+
+      // Show the Telugu Winning Rules page once, right after this player claims a team
+      final hasMyTeam = snap.teams.any((t) => t.ownerClientId == AppConfig.clientId);
+      if (hasMyTeam && !_rulesShown && snap.status == 'LOBBY') {
+        _rulesShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const WinningRulesScreen()),
+          );
+        });
+      }
+
       if (!_navigatedToArena && snap.status != 'LOBBY') {
         _navigatedToArena = true;
         // Release lobby socket BEFORE opening AuctionRoomScreen to avoid any transition race
