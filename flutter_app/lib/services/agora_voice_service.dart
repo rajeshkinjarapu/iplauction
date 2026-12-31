@@ -10,7 +10,9 @@ class AgoraVoiceService {
   static String? _sharedAppId;
   static RtcEngineEventHandler? _sharedHandler;
   static bool _isEngineInChannel = false;
+  static bool _joinInFlight = false;
   static Completer<void>? _leaveCompleter;
+  static Future<void>? _activeLeaveFuture;
 
   final SocketService _socket = SocketService();
 
@@ -116,9 +118,13 @@ class AgoraVoiceService {
       } catch (_) {}
       await Future<void>.delayed(const Duration(milliseconds: 250));
       try {
-        await old.release();
-      } catch (_) {}
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+        await old.release(sync: true);
+      } catch (_) {
+        try {
+          await old.release();
+        } catch (_) {}
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
     }
   }
 
@@ -254,9 +260,13 @@ class AgoraVoiceService {
       },
       onError: (ErrorCodeType err, String msg) {
         final name = err.name;
+        if (name == 'errLeaveChannelRejected') {
+          _isEngineInChannel = false;
+          _finishLeave();
+          return;
+        }
         // Ignore harmless state-transition callbacks while resetting or preparing
         if (name == 'errOk' ||
-            name == 'errLeaveChannelRejected' ||
             name == 'errNotReady' ||
             name == 'errAlreadyInUse') {
           return;
@@ -296,8 +306,15 @@ class AgoraVoiceService {
     final waiter = Completer<void>();
     _leaveCompleter = waiter;
     try {
-      await eng.leaveChannel();
+      await eng.leaveChannel(
+        options: const LeaveChannelOptions(
+          stopAudioMixing: true,
+          stopAllEffect: true,
+          stopMicrophoneRecording: true,
+        ),
+      );
     } catch (_) {
+      _isEngineInChannel = false;
       _finishLeave();
       return;
     }
@@ -306,8 +323,16 @@ class AgoraVoiceService {
     } catch (_) {
       _finishLeave();
     }
+    // Confirm native SDK returned to disconnected before re-joining
+    for (var i = 0; i < 6; i++) {
+      final st = await _readConnStateName(eng);
+      if (st == 'connectionStateDisconnected' || st == 'connectionStateFailed' || st == 'unknown') {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    }
     _isEngineInChannel = false;
-    await Future<void>.delayed(const Duration(milliseconds: 280));
+    await Future<void>.delayed(const Duration(milliseconds: 220));
   }
 
   Future<void> _joinOnce(RtcEngine eng, String token, String channel, int uid) async {
@@ -316,6 +341,7 @@ class AgoraVoiceService {
       channelId: channel,
       uid: uid,
       options: const ChannelMediaOptions(
+        channelProfile: ChannelProfileType.channelProfileCommunication,
         clientRoleType: ClientRoleType.clientRoleBroadcaster,
         publishMicrophoneTrack: true,
         autoSubscribeAudio: true,
@@ -358,11 +384,21 @@ class AgoraVoiceService {
     if (kIsWeb) {
       return 'Live Voice Call is supported on the Android app.';
     }
-    if (joining || joined) return null;
+    if (joining || joined || _joinInFlight) return null;
 
+    _joinInFlight = true;
     joining = true;
     lastError = null;
     _notify();
+
+    // Wait for any background leaveChannel started by a previous screen's dispose()
+    final pendingLeave = _activeLeaveFuture;
+    if (pendingLeave != null) {
+      try {
+        await pendingLeave.timeout(const Duration(seconds: 3));
+      } catch (_) {}
+      _activeLeaveFuture = null;
+    }
 
     String? channel;
     int? uid;
@@ -374,6 +410,7 @@ class AgoraVoiceService {
       if (!micStatus.isGranted) {
         lastError = 'Microphone permission is required for Live Voice.';
         joining = false;
+        _joinInFlight = false;
         _notify();
         return lastError;
       }
@@ -392,12 +429,14 @@ class AgoraVoiceService {
       if (appId.length != 32 || !RegExp(r'^[a-fA-F0-9]{32}$').hasMatch(appId)) {
         lastError = 'Server Agora App ID is invalid. Please configure a real 32-char App ID.';
         joining = false;
+        _joinInFlight = false;
         _notify();
         return lastError;
       }
       if (channel.isEmpty) {
         lastError = 'Voice channel name missing from server.';
         joining = false;
+        _joinInFlight = false;
         _notify();
         return lastError;
       }
@@ -435,10 +474,12 @@ class AgoraVoiceService {
         lastError = result;
         joining = false;
         joined = false;
+        _joinInFlight = false;
         await _safeLeaveAndWait(eng, force: false);
         _notify();
         return result;
       }
+      _joinInFlight = false;
       return null;
     } catch (e) {
       final st = _sharedEngine != null ? await _readConnStateName(_sharedEngine!) : 'null';
@@ -452,6 +493,7 @@ class AgoraVoiceService {
       lastError = msg;
       joining = false;
       joined = false;
+      _joinInFlight = false;
       _finishJoin(msg);
       _notify();
       return msg;
@@ -496,18 +538,9 @@ class AgoraVoiceService {
   Future<void> dispose() async {
     onStateChanged = null;
     final eng = _sharedEngine;
-    if (eng != null && (joined || joining || _isEngineInChannel)) {
-      try {
-        await eng.leaveChannel();
-      } catch (_) {}
-      _isEngineInChannel = false;
-      _finishLeave();
-    }
-    if (eng != null && _sharedHandler != null) {
-      try {
-        eng.unregisterEventHandler(_sharedHandler!);
-      } catch (_) {}
-      _sharedHandler = null;
+    final wasActive = joined || joining || _isEngineInChannel;
+    if (joining) {
+      _joinInFlight = false;
     }
     joined = false;
     joining = false;
@@ -515,5 +548,17 @@ class AgoraVoiceService {
     speakingUids.clear();
     remoteUids.clear();
     _finishJoin(null);
+    final myHandler = _sharedHandler;
+    if (eng != null && wasActive) {
+      _activeLeaveFuture = _safeLeaveAndWait(eng, force: true);
+      await _activeLeaveFuture;
+      _activeLeaveFuture = null;
+    }
+    if (eng != null && myHandler != null && identical(_sharedHandler, myHandler)) {
+      try {
+        eng.unregisterEventHandler(myHandler);
+      } catch (_) {}
+      _sharedHandler = null;
+    }
   }
 }
