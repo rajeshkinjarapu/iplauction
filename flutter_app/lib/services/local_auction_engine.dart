@@ -14,7 +14,6 @@ class LocalAuctionEngine {
   String status = 'LOBBY';
   int round = 1;
   int _roundSoldCount = 0;
-  String? _lastSetKey;
   AuctionPlayer? currentPlayer;
   int currentBid = 0;
   String? currentHighestTeamId;
@@ -96,18 +95,8 @@ class LocalAuctionEngine {
     _addSystem('Offline Solo (${preset.label}) ready vs 9 smart AI franchises • ${players.length} players.');
   }
 
-  List<AuctionPlayer> _orderByAuctionSet(List<AuctionPlayer> list) {
-    final buckets = <int, List<AuctionPlayer>>{};
-    for (final p in list) {
-      buckets.putIfAbsent(p.auctionSetRank, () => []).add(p);
-    }
-    final ranks = buckets.keys.toList()..sort();
-    final ordered = <AuctionPlayer>[];
-    for (final r in ranks) {
-      final b = buckets[r]!..shuffle(_rng);
-      ordered.addAll(b);
-    }
-    return ordered;
+  List<AuctionPlayer> _shufflePlayers(List<AuctionPlayer> list) {
+    return List<AuctionPlayer>.from(list)..shuffle(_rng);
   }
 
   void _scalePoolForTeams() {
@@ -127,8 +116,7 @@ class LocalAuctionEngine {
     );
 
     if (pending.length <= needPending) {
-      players = [...locked, ..._orderByAuctionSet(pending)];
-      _lastSetKey = null;
+      players = [...locked, ..._shufflePlayers(pending)];
       return;
     }
 
@@ -169,9 +157,8 @@ class LocalAuctionEngine {
       }
     }
 
-    // Order final top-rated pool strictly by Option A Set Order (shuffled inside each set)
-    players = [...locked, ..._orderByAuctionSet(chosen)];
-    _lastSetKey = null;
+    // Shuffle final selected pool completely randomly across all roles
+    players = [...locked, ..._shufflePlayers(chosen)];
   }
 
   int _incrementFor(int bid) {
@@ -243,8 +230,7 @@ class LocalAuctionEngine {
     }
     final nonPending = players.where((p) => p.status != 'PENDING').toList();
     final revivedPending = players.where((p) => p.status == 'PENDING').toList();
-    players = [...nonPending, ..._orderByAuctionSet(revivedPending)];
-    _lastSetKey = null;
+    players = [...nonPending, ..._shufflePlayers(revivedPending)];
     round += 1;
     _roundSoldCount = 0;
     _addSystem('Accelerated Unsold Round $round started automatically (${buyableUnsold.length} eligible players)!');
@@ -310,12 +296,6 @@ class LocalAuctionEngine {
     lastResult = null;
     status = 'LIVE';
     endsAt = DateTime.now().millisecondsSinceEpoch + rules.timerSeconds * 1000;
-    final setKey = nextCandidate.auctionSetKey;
-    if (_lastSetKey != setKey) {
-      _lastSetKey = setKey;
-      final prefix = round > 1 ? 'Round $round — ' : '';
-      _addSystem('--- ${prefix}NOW ENTERING ${nextCandidate.auctionSetLabel} ---');
-    }
     _emit();
     _scheduleEnd();
     _scheduleBot();
@@ -599,8 +579,7 @@ class LocalAuctionEngine {
     if (count == 0) return;
     final nonPending = players.where((p) => p.status != 'PENDING').toList();
     final revivedPending = players.where((p) => p.status == 'PENDING').toList();
-    players = [...nonPending, ..._orderByAuctionSet(revivedPending)];
-    _lastSetKey = null;
+    players = [...nonPending, ..._shufflePlayers(revivedPending)];
     round += 1;
     _roundSoldCount = 0;
     _addSystem('Unsold Round $round started ($count players)!');

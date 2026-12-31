@@ -187,19 +187,19 @@ class AuctionPlayer {
   String get auctionSetShortLabel {
     switch (auctionSetKey) {
       case 'WK':
-        return 'SET 1 • WK';
+        return 'WK';
       case 'BAT':
-        return 'SET 2 • BATTERS';
+        return 'BATTER';
       case 'AR':
-        return 'SET 3 • ALL-ROUNDERS';
+        return 'ALL-ROUNDER';
       case 'DEATH':
-        return 'SET 4 • DEATH OVERS';
+        return 'DEATH OVERS';
       case 'PACE':
-        return 'SET 5 • PACE';
+        return 'PACE';
       case 'SPIN':
-        return 'SET 6 • SPINNERS';
+        return 'SPINNER';
       default:
-        return 'SET 7 • POOL';
+        return 'SPECIALIST';
     }
   }
 }
