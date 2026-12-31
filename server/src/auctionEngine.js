@@ -573,7 +573,9 @@ function createRoom(options = {}) {
   }));
 
   // Apply fixed retained cores: 3 players for MEGA/MINI/CLASSIC_11 (₹43 Cr), 1 main player for SPRINT_5 (₹18 Cr)
-  if (mode === 'MINI' || mode === 'MEGA' || mode === 'IPL' || mode === 'CLASSIC_11' || mode === 'SPRINT_5') {
+  // Hosts may opt for a "Fresh Auction" (retainPlayers: false) where nobody keeps a pre-retained core.
+  const wantsRetention = options.retainPlayers !== false;
+  if (wantsRetention && (mode === 'MINI' || mode === 'MEGA' || mode === 'IPL' || mode === 'CLASSIC_11' || mode === 'SPRINT_5')) {
     const retainCap = mode === 'SPRINT_5' ? 1 : 3;
     for (const team of teams) {
       const retList = (MINI_RETENTIONS[team.code] || []).slice(0, retainCap);

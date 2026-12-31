@@ -1771,7 +1771,8 @@ app.post('/api/rooms', auth.requireAuth, (req, res) => {
   try {
     const isAdminUser = req.user.role === 'ADMIN';
     // FREE (0 coin) room hosting is strictly Admin-only across ALL modes!
-    const minEntryFee = isAdminUser ? 0 : Math.max(0, Number(store.getCoinSettings().entryFee) || 0);
+    // Non-admin hosts must charge at least 20 coins as the entry fee.
+    const minEntryFee = isAdminUser ? 0 : Math.max(20, Number(store.getCoinSettings().entryFee) || 0);
     const defaultFee = isAdminUser ? 0 : minEntryFee;
     const requestedFeeRaw = req.body?.entryFee;
     const requestedFee = requestedFeeRaw !== undefined && requestedFeeRaw !== null && requestedFeeRaw !== ''

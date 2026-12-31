@@ -583,6 +583,7 @@ class SocketService {
     required int customIncrement,
     int? entryFee,
     bool? liveVoiceEnabled,
+    bool? retainPlayers,
     List<Map<String, dynamic>>? teams,
     List<Map<String, dynamic>>? players,
   }) async {
@@ -607,6 +608,7 @@ class SocketService {
             'customIncrement': customIncrement,
             if (entryFee != null) 'entryFee': entryFee,
             if (liveVoiceEnabled != null) 'liveVoiceEnabled': liveVoiceEnabled,
+            if (retainPlayers != null) 'retainPlayers': retainPlayers,
             if (teams != null && teams.isNotEmpty) 'teams': teams,
             if (players != null && players.isNotEmpty) 'players': players,
           }),

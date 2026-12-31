@@ -23,9 +23,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   static const _gold = Color(0xFFF5B700);
   static const _emerald = Color(0xFF059669);
 
+  static const int _baseMinEntryFee = 20;
+
   final _socket = SocketService();
-  final _nameCtrl = TextEditingController(text: 'IPL Mega');
-  final _entryFeeCtrl = TextEditingController(text: '${AppConfig.entryFee >= 10 ? AppConfig.entryFee : 10}');
+  final _entryFeeCtrl = TextEditingController(text: '$_baseMinEntryFee');
   final _customPurseCtrl = TextEditingController(text: '5000');
   final _customIncCtrl = TextEditingController(text: '50');
   final _customPlayersCtrl = TextEditingController();
@@ -34,10 +35,14 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   int _timerSeconds = 10;
   bool _isPublic = true;
   bool _liveVoiceEnabled = true;
+  bool _retainPlayers = true;
   bool _creating = false;
 
   bool get _canBeFree => AppConfig.isAdmin;
-  int get _minEntryFee => _canBeFree ? 0 : (AppConfig.entryFee > 0 ? AppConfig.entryFee : 10);
+  bool get _modeSupportsRetention => _mode != 'CUSTOM';
+  int get _retainCount => _mode == 'SPRINT_5' ? 1 : 3;
+  int get _minEntryFee =>
+      _canBeFree ? 0 : (AppConfig.entryFee > _baseMinEntryFee ? AppConfig.entryFee : _baseMinEntryFee);
   int get _selectedEntryFee {
     final raw = _entryFeeCtrl.text.trim();
     if (raw.isEmpty) return _minEntryFee;
@@ -64,7 +69,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     _entryFeeCtrl.removeListener(_refreshUi);
     _customPurseCtrl.removeListener(_refreshUi);
     _customPlayersCtrl.removeListener(_refreshUi);
-    _nameCtrl.dispose();
     _entryFeeCtrl.dispose();
     _customPurseCtrl.dispose();
     _customIncCtrl.dispose();
@@ -99,7 +103,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     final preset = IplPreset.modeById(next);
     setState(() {
       _mode = preset.id;
-      _nameCtrl.text = preset.label;
+      if (_mode == 'CUSTOM') {
+        // Custom tournaments are always a fresh auction (no retained cores)
+        _retainPlayers = false;
+      }
       if (_canBeFree) {
         if (!AppConfig.isAdmin) _entryFeeCtrl.text = '0';
       } else {
@@ -140,7 +147,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       final isCustom = _mode == 'CUSTOM';
       final customPlayers = isCustom ? _parseCustomPlayers() : null;
       final room = await _socket.createRoom(
-        name: _nameCtrl.text.trim().isEmpty ? preset.label : _nameCtrl.text.trim(),
+        name: preset.label,
         mode: _mode,
         isPublic: _isPublic,
         enableBots: false,
@@ -153,6 +160,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         customIncrement: isCustom ? (int.tryParse(_customIncCtrl.text) ?? 50) : 20,
         entryFee: parsedFee,
         liveVoiceEnabled: AppConfig.isAdmin ? _liveVoiceEnabled : false,
+        retainPlayers: isCustom ? false : _retainPlayers,
         players: customPlayers,
       );
       if (!mounted) return;
@@ -452,26 +460,16 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // 2. Room Name & Bid Timer (ONLY 5s / 10s!)
+                  // 2. Bid Timer & Retention (Room name auto-set from format!)
                   _SectionCard(
                     icon: Icons.timer_rounded,
                     iconBg: const Color(0xFFEEF2FF),
                     iconColor: _navy,
-                    title: 'Room Name & Bid Timer',
-                    subtitle: 'Budget & squad rules are auto-set by your selected format',
+                    title: 'Bid Timer & Retention',
+                    subtitle: 'Room name & squad rules are auto-set by your format',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        TextField(
-                          controller: _nameCtrl,
-                          style: const TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w800),
-                          decoration: _lightInput(
-                            label: 'Room Name',
-                            hint: 'e.g. Sunday IPL Auction',
-                            icon: Icons.stadium_rounded,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
                         const Text(
                           'Bid Timer',
                           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted),
@@ -524,7 +522,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                         Wrap(
                           spacing: 7,
                           runSpacing: 6,
-                          children: (_canBeFree ? [0, 10, 20, 50, 100, 200, 500] : [10, 20, 50, 100, 200, 500])
+                          children: (_canBeFree ? [0, 20, 50, 100, 200, 500] : [20, 50, 100, 200, 500])
                               .where((v) => v >= _minEntryFee)
                               .map((v) {
                             final isFree = v == 0;
@@ -559,6 +557,58 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                             icon: Icons.monetization_on_rounded,
                           ),
                         ),
+                        if (_modeSupportsRetention) ...[
+                          const SizedBox(height: 16),
+                          const Divider(height: 1, color: _border),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              const Icon(Icons.groups_rounded, size: 15, color: _muted),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Squad Start',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted),
+                              ),
+                              const Spacer(),
+                              Text(
+                                _retainPlayers ? 'Retained' : 'Fresh',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: _retainPlayers ? const Color(0xFF059669) : const Color(0xFF7C3AED),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _FormatTile(
+                                  selected: _retainPlayers,
+                                  icon: Icons.workspace_premium_rounded,
+                                  title: 'Retain $_retainCount Players',
+                                  desc: 'Keep $_retainCount star cores',
+                                  accent: const Color(0xFF059669),
+                                  softBg: const Color(0xFFECFDF5),
+                                  onTap: () => setState(() => _retainPlayers = true),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _FormatTile(
+                                  selected: !_retainPlayers,
+                                  icon: Icons.auto_awesome_rounded,
+                                  title: 'Fresh Auction',
+                                  desc: 'Everyone from scratch',
+                                  accent: const Color(0xFF7C3AED),
+                                  softBg: const Color(0xFFF5F3FF),
+                                  onTap: () => setState(() => _retainPlayers = false),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -865,18 +915,32 @@ class _FormatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(12),
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: selected ? softBg : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: selected
+                ? [softBg, Colors.white]
+                : [Colors.white, const Color(0xFFF8FAFC)],
+          ),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: selected ? accent : const Color(0xFFE2E8F0),
             width: selected ? 2 : 1.2,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: selected ? accent.withOpacity(0.22) : const Color(0xFF0F172A).withOpacity(0.04),
+              blurRadius: selected ? 14 : 8,
+              offset: Offset(0, selected ? 6 : 3),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -884,16 +948,37 @@ class _FormatTile extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(icon, size: 22, color: selected ? accent : const Color(0xFF94A3B8)),
-                if (selected)
-                  Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, size: 12, color: Colors.white),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: selected ? accent.withOpacity(0.16) : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: selected ? accent.withOpacity(0.35) : const Color(0xFFE2E8F0),
+                    ),
                   ),
+                  child: Icon(icon, size: 20, color: selected ? accent : const Color(0xFF94A3B8)),
+                ),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: selected
+                      ? Container(
+                          key: const ValueKey('on'),
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: accent,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(color: accent.withOpacity(0.4), blurRadius: 6, offset: const Offset(0, 2)),
+                            ],
+                          ),
+                          child: const Icon(Icons.check_rounded, size: 12, color: Colors.white),
+                        )
+                      : const SizedBox(key: ValueKey('off'), width: 18, height: 18),
+                ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               title,
               style: TextStyle(
