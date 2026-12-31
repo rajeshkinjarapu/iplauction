@@ -2221,7 +2221,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                   ),
                   const SizedBox(height: 10),
 
-                  // Clean Bordered Key-Value Broadcast Stats Table
+                  // Clean Bordered Broadcast Info Box: price + role + player attributes
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -2264,6 +2264,41 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                             ),
                           ),
                         ],
+                        // Player attributes (All-Rounder / Power Hitter / Death Specialist ...)
+                        if (p.traits.isNotEmpty) ...[
+                          const Divider(height: 1, thickness: 1, color: _border),
+                          Container(
+                            width: double.infinity,
+                            color: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                            child: Wrap(
+                              spacing: 5,
+                              runSpacing: 5,
+                              children: p.traits
+                                  .take(3)
+                                  .map(
+                                    (tr) => Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEEF2FF),
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(color: const Color(0xFFC7D2FE)),
+                                      ),
+                                      child: Text(
+                                        tr.toUpperCase(),
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          color: _navy,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.2,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -2272,55 +2307,30 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
           ],
         ),
-        // Full-Width Single-Line Set Badge + Player Traits + Auctioneer Voice Switch
+        // Full-Width Single-Line Set Badge + Auctioneer Voice Switch
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    Container(
-                      margin: const EdgeInsets.only(right: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [_navyDark, _navy]),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: _gold.withOpacity(0.75), width: 1),
-                      ),
-                      child: Text(
-                        p.auctionSetShortLabel,
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontSize: 9.5,
-                          color: _gold,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                    ),
-                    ...p.traits.take(3).map(
-                          (tr) => Container(
-                            margin: const EdgeInsets.only(right: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEEF2FF),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: const Color(0xFFC7D2FE)),
-                            ),
-                            child: Text(
-                              tr,
-                              maxLines: 1,
-                              style: const TextStyle(fontSize: 10, color: _navy, fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ),
-                  ],
+            Container(
+              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [_navyDark, _navy]),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: _gold.withOpacity(0.75), width: 1),
+              ),
+              child: Text(
+                p.auctionSetShortLabel,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 9.5,
+                  color: _gold,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.4,
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const Spacer(),
             _buildTtsVoicePill(),
           ],
         ),
@@ -2392,24 +2402,10 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   }
 
   List<(String, String, bool)> _buildStatsTableRows(AuctionPlayer p, String currencyMode) {
-    final s = p.stats ?? const <String, dynamic>{};
-    final rows = <(String, String, bool)>[
+    return <(String, String, bool)>[
       ('BASE PRICE', AuctionFormatters.formatMoney(p.basePrice, currencyMode), true),
+      ('ROLE', AuctionFormatters.roleLabel(p.role), false),
     ];
-    if (s['m'] != null) {
-      rows.add(('MATCHES', '${s['m']}', false));
-    }
-    if (p.role == 'BOWL') {
-      if (s['w'] != null) rows.add(('WICKETS', '${s['w']}', false));
-      if (s['econ'] != null) rows.add(('ECONOMY', '${s['econ']}', false));
-    } else if (p.role == 'AR') {
-      if (s['r'] != null) rows.add(('RUNS', '${s['r']}', false));
-      if (s['w'] != null) rows.add(('WICKETS', '${s['w']}', false));
-    } else {
-      if (s['r'] != null) rows.add(('RUNS', '${s['r']}', false));
-      if (s['sr'] != null) rows.add(('STRIKE RATE', '${s['sr']}', false));
-    }
-    return rows;
   }
 
   Widget _buildPoolTab(AuctionRoomSnapshot r) {
@@ -2569,7 +2565,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${p.set} • ${p.country}${p.statsSummary.isNotEmpty ? ' • ${p.statsSummary}' : ''}',
+                                  '${p.set} • ${p.country}${p.traits.isNotEmpty ? ' • ${p.traits.take(2).join(' • ')}' : ''}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w700),
