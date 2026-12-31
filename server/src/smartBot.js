@@ -1,10 +1,9 @@
 /**
- * Visible Smart Auction Bot (Free / Practice Rooms Only)
+ * Smart Auction Bot — plays exactly like a normal player account.
  *
- * Logs in via mobile number + PIN using environment variables (NO hardcoded credentials!),
- * strictly verifies that:
- *   1. The account's role is 'BOT' (so it is always visibly badged with [BOT] / BOT).
- *   2. The target room is a Free Practice room (isFreeRoom === true, entryFee === 0).
+ * Logs in via mobile number + PIN using environment variables (NO hardcoded credentials!)
+ * and joins the room whose code is given in BOT_ROOM. It can join free AND paid rooms,
+ * bids for its own claimed team, and is eligible for the winner ranking like anyone else.
  *
  * Usage:
  *   BOT_SERVER_URL=http://127.0.0.1:20100 \
@@ -208,18 +207,16 @@ async function loginBot() {
   if (!res.ok || !data.ok || !data.token || !data.user) {
     throw new Error(data.message || `Login failed (${res.status})`);
   }
-  if (data.user.role !== 'BOT') {
-    throw new Error(
-      `Account role is '${data.user.role}'. For fairness & transparency, an Admin must set this account's role to 'BOT' first.`
-    );
+  if (!data.user.role) {
+    throw new Error(`Login response has no role for account "${BOT_MOBILE}".`);
   }
   return data;
 }
 
 async function main() {
-  console.log(`[SmartBot] Logging into ${SERVER_URL} as visible BOT...`);
+  console.log(`[SmartBot] Logging into ${SERVER_URL}...`);
   const { token, user } = await loginBot();
-  console.log(`[SmartBot] Authenticated as "${user.name}" [BOT] (${user.id})`);
+  console.log(`[SmartBot] Authenticated as "${user.name}" (${user.id})`);
 
   const socket = io(SERVER_URL, {
     auth: { token },
@@ -240,11 +237,6 @@ async function main() {
   function considerBid(room) {
     clearBidTimer();
     if (!room || room.status !== 'LIVE' || !room.currentPlayer) return;
-    if (!room.isFreeRoom && Number(room.entryFee || 0) > 0) {
-      console.error('[SmartBot] Refusing to bid in a paid room! Disconnecting.');
-      socket.disconnect();
-      return;
-    }
 
     const team = (room.teams || []).find((t) => t.ownerClientId === user.id || (myTeamId && t.id === myTeamId));
     if (!team) return;
@@ -263,7 +255,7 @@ async function main() {
     const delayMs = 1200 + Math.floor(Math.random() * 1400);
     bidTimer = setTimeout(() => {
       bidTimer = null;
-      socket.emit('room:bid', { code: room.code, teamId: team.id, bidderName: `${user.name} [BOT]` }, (ack) => {
+      socket.emit('room:bid', { code: room.code, teamId: team.id, bidderName: user.name }, (ack) => {
         if (ack && ack.ok) {
           console.log(`[SmartBot] Bid ${nextBid} on ${room.currentPlayer.name} (${room.currentPlayer.role}) [cap=${maxBid}]`);
         } else if (ack?.reason) {
@@ -273,20 +265,31 @@ async function main() {
     }, delayMs);
   }
 
-  socket.on('connect', () => {
-    console.log(`[SmartBot] Connected! Joining room ${BOT_ROOM}...`);
-    socket.emit('room:join', { code: BOT_ROOM, name: `${user.name} [BOT]`, clientId: user.id, token }, (res) => {
+  let joinTimer = null;
+
+  function clearJoinTimer() {
+    if (joinTimer) {
+      clearTimeout(joinTimer);
+      joinTimer = null;
+    }
+  }
+
+  function scheduleJoinRetry(reason) {
+    if (joinTimer) return;
+    console.log(`[SmartBot] ${reason} Retrying room ${BOT_ROOM} in 5s...`);
+    joinTimer = setTimeout(() => {
+      joinTimer = null;
+      tryJoin();
+    }, 5000);
+  }
+
+  function tryJoin() {
+    socket.emit('room:join', { code: BOT_ROOM, name: user.name, clientId: user.id, token }, (res) => {
       if (!res || !res.ok) {
-        console.error(`[SmartBot] Failed to join ${BOT_ROOM}: ${res?.message || 'unknown error'}`);
-        socket.disconnect();
-        process.exit(1);
+        scheduleJoinRetry(`Could not join ${BOT_ROOM} (${res?.message || 'unknown error'}).`);
+        return;
       }
       const room = res.room;
-      if (!room.isFreeRoom && Number(room.entryFee || 0) > 0) {
-        console.error(`[SmartBot] Room ${BOT_ROOM} has entryFee=${room.entryFee}. BOT only joins FREE practice rooms!`);
-        socket.disconnect();
-        process.exit(1);
-      }
 
       const already = (room.teams || []).find((t) => t.ownerClientId === user.id);
       if (already) {
@@ -300,27 +303,32 @@ async function main() {
       const preferred = BOT_TEAM ? openTeams.find((t) => t.code === BOT_TEAM) : null;
       const pick = preferred || openTeams[0];
       if (!pick) {
-        console.error('[SmartBot] No open team available in room.');
-        socket.disconnect();
-        process.exit(1);
+        scheduleJoinRetry('No open team available in the room yet.');
+        return;
       }
 
-      socket.emit('room:claim_team', { code: BOT_ROOM, teamId: pick.id, ownerName: `${user.name} [BOT]`, clientId: user.id }, (cRes) => {
+      socket.emit('room:claim_team', { code: BOT_ROOM, teamId: pick.id, ownerName: user.name, clientId: user.id }, (cRes) => {
         if (!cRes || !cRes.ok) {
-          console.error(`[SmartBot] Could not claim ${pick.code}: ${cRes?.message || 'unknown error'}`);
-          socket.disconnect();
-          process.exit(1);
+          scheduleJoinRetry(`Could not claim ${pick.code} (${cRes?.message || 'unknown error'}).`);
+          return;
         }
         myTeamId = pick.id;
-        console.log(`[SmartBot] Claimed ${pick.name} (${pick.code}) visibly as [BOT] in FREE room ${BOT_ROOM}!`);
+        console.log(`[SmartBot] Claimed ${pick.name} (${pick.code}) in room ${BOT_ROOM}!`);
       });
     });
+  }
+
+  socket.on('connect', () => {
+    console.log(`[SmartBot] Connected! Joining room ${BOT_ROOM}...`);
+    clearJoinTimer();
+    tryJoin();
   });
 
   socket.on('room:update', (room) => {
     if (!room || room.code !== BOT_ROOM) return;
     if (room.status === 'COMPLETED') {
       clearBidTimer();
+      clearJoinTimer();
       console.log(`[SmartBot] Auction ${BOT_ROOM} COMPLETED!`);
       const myEval = (room.evaluations || []).find((e) => e.teamId === myTeamId);
       if (myEval) {
@@ -338,6 +346,7 @@ async function main() {
 
   socket.on('disconnect', (reason) => {
     clearBidTimer();
+    clearJoinTimer();
     console.log(`[SmartBot] Disconnected (${reason})`);
   });
 }

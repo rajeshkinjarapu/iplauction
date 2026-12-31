@@ -416,7 +416,7 @@ function settleRoomPrize(room) {
   const qualifiedWinners = evals
     .filter((e) => e.qualified)
     .map((e) => ({ evalObj: e, team: room.teams.find((t) => t.id === e.teamId) }))
-    .filter((x) => x.team && x.team.ownerClientId && !x.team.isBot);
+    .filter((x) => x.team && x.team.ownerClientId);
 
   const shares = getPayoutShares(pool.paidPlayers, qualifiedWinners.length);
   const plan = buildPayoutAmounts(pool.netPrize, shares);
@@ -888,7 +888,7 @@ function finalizeCurrentPlayer(room, emit, forcedUnsold = false) {
   roomTimers.set(room.code, t);
 }
 
-function placeBid(code, teamId, bidderName, emit, isBot = false) {
+function placeBid(code, teamId, bidderName, emit) {
   const room = store.getRoom(code);
   if (!room) return { ok: false, reason: 'Room not found.' };
   const amount = getNextBidAmount(room);
@@ -900,11 +900,7 @@ function placeBid(code, teamId, bidderName, emit, isBot = false) {
   if (!team.ownerClientId) {
     return { ok: false, reason: 'This team is unclaimed. Only real members who claimed a team can bid.' };
   }
-  const botFlag = Boolean(isBot || team.isBot);
   const rawBidder = String(bidderName || team.ownerName || team.name).trim();
-  const displayBidder = botFlag && !rawBidder.toUpperCase().includes('[BOT]')
-    ? `${rawBidder} [BOT]`
-    : rawBidder;
 
   room.currentBid = amount;
   room.currentHighestTeamId = team.id;
@@ -916,8 +912,8 @@ function placeBid(code, teamId, bidderName, emit, isBot = false) {
     teamName: team.name,
     teamColor: team.color,
     amount,
-    bidderName: displayBidder,
-    isBot: botFlag,
+    bidderName: rawBidder,
+    isBot: false,
     at: Date.now(),
   });
   if (room.bidHistory.length > 40) room.bidHistory = room.bidHistory.slice(0, 40);

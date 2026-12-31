@@ -83,8 +83,11 @@ function loadStore() {
         }
         if (Array.isArray(r.teams)) {
           for (const t of r.teams) {
-            const ownerRec = t.ownerClientId ? users.find((u) => String(u?.id) === String(t.ownerClientId)) : null;
-            t.isBot = Boolean(ownerRec && ownerRec.role === 'BOT');
+            // Online rooms are real-member only: a BOT-role account plays exactly like a normal player.
+            t.isBot = false;
+            if (typeof t.ownerName === 'string' && /\[BOT\]/i.test(t.ownerName)) {
+              t.ownerName = t.ownerName.replace(/\s*\[BOT\]\s*/gi, ' ').trim() || null;
+            }
             delete t.isAiBot;
           }
         }

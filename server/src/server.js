@@ -2040,19 +2040,12 @@ io.on('connection', (socket) => {
     if (!Array.isArray(room.chargedUsers)) room.chargedUsers = [];
     const userRec = socket.data.user?.uid ? store.getUserById(socket.data.user.uid) : null;
     const isAdminUser = userRec?.role === 'ADMIN';
-    const isBotUser = userRec?.role === 'BOT';
     const entryFee = room.isFreeRoom
       ? 0
       : (room.entryFee !== undefined ? Math.max(0, Number(room.entryFee) || 0) : store.getCoinSettings().entryFee);
 
-    if (isBotUser && entryFee > 0) {
-      const msg = 'BOT accounts can only join free practice rooms.';
-      socket.emit('room:error', { message: msg, code: 'BOT_PAID_ROOM_BLOCKED' });
-      return typeof cb === 'function' && cb({ ok: false, code: 'BOT_PAID_ROOM_BLOCKED', message: msg });
-    }
-
     // Charge room.entryFee ONCE per player per room (team switch inside lobby = FREE; Host already paid on create!)
-    if (!alreadyOwnedInRoom && !room.chargedUsers.includes(cId) && !isAdminUser && !isBotUser && entryFee > 0) {
+    if (!alreadyOwnedInRoom && !room.chargedUsers.includes(cId) && !isAdminUser && entryFee > 0) {
       if (!userRec) {
         const msg = 'Please sign in to claim a team.';
         socket.emit('room:error', { message: msg });
@@ -2082,10 +2075,8 @@ io.on('connection', (socket) => {
 
     const baseOwnerName = String(socket.data.user?.name || ownerName || socket.data.name || 'Owner').trim();
     team.ownerClientId = cId;
-    team.ownerName = isBotUser && !baseOwnerName.toUpperCase().includes('[BOT]')
-      ? `${baseOwnerName} [BOT]`
-      : baseOwnerName;
-    team.isBot = isBotUser;
+    team.ownerName = baseOwnerName;
+    team.isBot = false;
     engine.pushSystemChat(room, `${team.ownerName} claimed ${team.name} (${team.code})!`);
     store.setRoom(room);
     emitRoom(room);
@@ -2133,19 +2124,7 @@ io.on('connection', (socket) => {
 
   socket.on('room:bid', ({ code, teamId, bidderName } = {}, cb) => {
     const roomCode = code || socket.data.roomCode;
-    const room = store.getRoom(roomCode);
-    const bidderRec = socket.data.user?.uid ? store.getUserById(socket.data.user.uid) : null;
-    const isBotBidder = bidderRec?.role === 'BOT';
-    if (isBotBidder && room) {
-      if (!room.isFreeRoom && Number(room.entryFee || 0) > 0) {
-        return typeof cb === 'function' && cb({ ok: false, reason: 'BOT accounts cannot bid in paid rooms.' });
-      }
-      const targetTeam = room.teams.find((t) => t.id === teamId);
-      if (!targetTeam || targetTeam.ownerClientId !== socket.data.user.uid) {
-        return typeof cb === 'function' && cb({ ok: false, reason: 'BOT can only bid for its own claimed team.' });
-      }
-    }
-    const res = engine.placeBid(roomCode, teamId, socket.data.user?.name || bidderName || socket.data.name, emitRoom, isBotBidder);
+    const res = engine.placeBid(roomCode, teamId, socket.data.user?.name || bidderName || socket.data.name, emitRoom);
     if (typeof cb === 'function') cb(res);
   });
 
