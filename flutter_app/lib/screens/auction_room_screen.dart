@@ -2746,6 +2746,21 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                             style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white),
                           ),
                         ),
+                        if (b.isBot) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDBEAFE),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFF60A5FA)),
+                            ),
+                            child: const Text(
+                              'BOT',
+                              style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF1D4ED8)),
+                            ),
+                          ),
+                        ],
                         if (isTop) ...[
                           const SizedBox(width: 6),
                           Container(
@@ -3084,6 +3099,21 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                                           ),
                                                         ),
                                                       ),
+                                                      if (!widget.isSolo && t.isBot) ...[
+                                                        const SizedBox(width: 3),
+                                                        Container(
+                                                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.8),
+                                                          decoration: BoxDecoration(
+                                                            color: const Color(0xFFDBEAFE),
+                                                            borderRadius: BorderRadius.circular(4),
+                                                            border: Border.all(color: const Color(0xFF60A5FA), width: 0.7),
+                                                          ),
+                                                          child: const Text(
+                                                            'BOT',
+                                                            style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900, color: Color(0xFF1D4ED8)),
+                                                          ),
+                                                        ),
+                                                      ],
                                                       if (!widget.isSolo && !t.isBot && t.ownerClientId != null && !_isTeamOwnerOnline(r, t)) ...[
                                                         const SizedBox(width: 3),
                                                         Container(

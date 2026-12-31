@@ -83,7 +83,8 @@ function loadStore() {
         }
         if (Array.isArray(r.teams)) {
           for (const t of r.teams) {
-            t.isBot = false;
+            const ownerRec = t.ownerClientId ? users.find((u) => String(u?.id) === String(t.ownerClientId)) : null;
+            t.isBot = Boolean(ownerRec && ownerRec.role === 'BOT');
             delete t.isAiBot;
           }
         }
@@ -95,8 +96,8 @@ function loadStore() {
     }
     for (const u of users) {
       if (u && u.id) {
-        // Remove retired Kiran AI Bot account cleanly if present
-        if (u.id === 'ai-bot-kiran' || u.isAiBot === true || u.role === 'BOT') {
+        // Remove retired legacy Kiran AI Bot account cleanly if present
+        if (u.id === 'ai-bot-kiran' || u.isAiBot === true) {
           continue;
         }
         if (typeof u.coins !== 'number' || !Number.isFinite(u.coins)) {

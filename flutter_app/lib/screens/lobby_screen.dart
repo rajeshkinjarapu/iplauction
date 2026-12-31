@@ -754,6 +754,21 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ink),
                                     ),
                                   ),
+                                  if (t.isBot) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDBEAFE),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: const Color(0xFF60A5FA)),
+                                      ),
+                                      child: const Text(
+                                        'BOT',
+                                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF1D4ED8)),
+                                      ),
+                                    ),
+                                  ],
                                   if (isTeamHost) ...[
                                     const SizedBox(width: 6),
                                     Container(

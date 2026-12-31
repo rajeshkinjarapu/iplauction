@@ -513,8 +513,8 @@ app.get('/api/admin/users', auth.requireAdmin, (_req, res) => {
 app.patch('/api/admin/users/:id/role', auth.requireAdmin, (req, res) => {
   const targetId = String(req.params.id || '').trim();
   const nextRole = String(req.body?.role || '').trim().toUpperCase();
-  if (nextRole !== 'ADMIN' && nextRole !== 'PLAYER') {
-    return res.status(400).json({ ok: false, message: 'Invalid role. Choose ADMIN or PLAYER.' });
+  if (nextRole !== 'ADMIN' && nextRole !== 'PLAYER' && nextRole !== 'BOT') {
+    return res.status(400).json({ ok: false, message: 'Invalid role. Choose ADMIN, PLAYER, or BOT.' });
   }
   const target = store.getUserById(targetId);
   if (!target) {
@@ -598,7 +598,7 @@ app.post('/api/admin/users', auth.requireAdmin, (req, res) => {
   const mobile = auth.normalizeMobile(req.body?.mobile);
   const pin = String(req.body?.pin || '').trim();
   const rawRole = String(req.body?.role || 'PLAYER').trim().toUpperCase();
-  const role = rawRole === 'ADMIN' ? 'ADMIN' : 'PLAYER';
+  const role = rawRole === 'ADMIN' ? 'ADMIN' : (rawRole === 'BOT' ? 'BOT' : 'PLAYER');
 
   if (rawName.length < 2) {
     return res.status(400).json({ ok: false, message: 'Name must be at least 2 characters.' });
@@ -2040,12 +2040,19 @@ io.on('connection', (socket) => {
     if (!Array.isArray(room.chargedUsers)) room.chargedUsers = [];
     const userRec = socket.data.user?.uid ? store.getUserById(socket.data.user.uid) : null;
     const isAdminUser = userRec?.role === 'ADMIN';
+    const isBotUser = userRec?.role === 'BOT';
     const entryFee = room.isFreeRoom
       ? 0
       : (room.entryFee !== undefined ? Math.max(0, Number(room.entryFee) || 0) : store.getCoinSettings().entryFee);
 
+    if (isBotUser && entryFee > 0) {
+      const msg = 'BOT accounts can only join free practice rooms.';
+      socket.emit('room:error', { message: msg, code: 'BOT_PAID_ROOM_BLOCKED' });
+      return typeof cb === 'function' && cb({ ok: false, code: 'BOT_PAID_ROOM_BLOCKED', message: msg });
+    }
+
     // Charge room.entryFee ONCE per player per room (team switch inside lobby = FREE; Host already paid on create!)
-    if (!alreadyOwnedInRoom && !room.chargedUsers.includes(cId) && !isAdminUser && entryFee > 0) {
+    if (!alreadyOwnedInRoom && !room.chargedUsers.includes(cId) && !isAdminUser && !isBotUser && entryFee > 0) {
       if (!userRec) {
         const msg = 'Please sign in to claim a team.';
         socket.emit('room:error', { message: msg });
@@ -2073,9 +2080,12 @@ io.on('connection', (socket) => {
       }
     }
 
+    const baseOwnerName = String(socket.data.user?.name || ownerName || socket.data.name || 'Owner').trim();
     team.ownerClientId = cId;
-    team.ownerName = String(socket.data.user?.name || ownerName || socket.data.name || 'Owner').trim();
-    team.isBot = false;
+    team.ownerName = isBotUser && !baseOwnerName.toUpperCase().includes('[BOT]')
+      ? `${baseOwnerName} [BOT]`
+      : baseOwnerName;
+    team.isBot = isBotUser;
     engine.pushSystemChat(room, `${team.ownerName} claimed ${team.name} (${team.code})!`);
     store.setRoom(room);
     emitRoom(room);
@@ -2087,7 +2097,7 @@ io.on('connection', (socket) => {
     if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
     if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
     if (room.status === 'LOBBY') {
-      const claimedTeams = room.teams.filter((t) => t.ownerClientId && !t.isBot);
+      const claimedTeams = room.teams.filter((t) => t.ownerClientId);
       if (claimedTeams.length < 2) {
         const msg = 'At least 2 players must claim a team before starting the auction.';
         socket.emit('room:error', { message: msg });
@@ -2095,8 +2105,8 @@ io.on('connection', (socket) => {
         return;
       }
 
-      // Remove all unclaimed teams so ONLY joined players' franchises enter the auction
-      const removedIds = new Set(room.teams.filter((t) => !t.ownerClientId || t.isBot).map((t) => t.id));
+      // Remove all unclaimed teams so ONLY joined players/visible bots enter the auction
+      const removedIds = new Set(room.teams.filter((t) => !t.ownerClientId).map((t) => t.id));
       if (removedIds.size > 0) {
         for (const p of room.players) {
           if (p.isRetained && removedIds.has(p.soldToTeamId)) {
@@ -2122,7 +2132,20 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:bid', ({ code, teamId, bidderName } = {}, cb) => {
-    const res = engine.placeBid(code || socket.data.roomCode, teamId, socket.data.user?.name || bidderName || socket.data.name, emitRoom, false);
+    const roomCode = code || socket.data.roomCode;
+    const room = store.getRoom(roomCode);
+    const bidderRec = socket.data.user?.uid ? store.getUserById(socket.data.user.uid) : null;
+    const isBotBidder = bidderRec?.role === 'BOT';
+    if (isBotBidder && room) {
+      if (!room.isFreeRoom && Number(room.entryFee || 0) > 0) {
+        return typeof cb === 'function' && cb({ ok: false, reason: 'BOT accounts cannot bid in paid rooms.' });
+      }
+      const targetTeam = room.teams.find((t) => t.id === teamId);
+      if (!targetTeam || targetTeam.ownerClientId !== socket.data.user.uid) {
+        return typeof cb === 'function' && cb({ ok: false, reason: 'BOT can only bid for its own claimed team.' });
+      }
+    }
+    const res = engine.placeBid(roomCode, teamId, socket.data.user?.name || bidderName || socket.data.name, emitRoom, isBotBidder);
     if (typeof cb === 'function') cb(res);
   });
 
