@@ -1774,26 +1774,29 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         : 'UNSOLD${r.passedBy.isNotEmpty ? ' ${r.passedBy.length}/${r.passRequired}' : ''}';
 
                     return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        _TactilePassButton(
-                          label: passLabel,
-                          enabled: canBid,
-                          onTap: canBid ? _passLot : null,
-                        ),
-                        const SizedBox(width: 12),
                         Expanded(
                           child: Align(
-                            alignment: Alignment.centerRight,
-                            child: _TactileBidButton(
+                            alignment: Alignment.centerLeft,
+                            child: _TactilePassButton(
+                              label: passLabel,
                               enabled: canBid,
-                              isLeading: iAmHighest,
-                              topLabel: iAmHighest ? 'YOU LEAD THIS BID' : (r.status == 'PAUSED' ? 'AUCTION PAUSED' : 'TAP TO BID'),
-                              amountText: displayAmt,
-                              badgeText: badgeLabel,
-                              onTap: canBid ? _bid : null,
+                              onTap: canBid ? _passLot : null,
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        _TactileBidButton(
+                          enabled: canBid,
+                          isLeading: iAmHighest,
+                          topLabel: iAmHighest ? 'YOU LEAD THIS BID' : (r.status == 'PAUSED' ? 'AUCTION PAUSED' : 'TAP TO BID'),
+                          amountText: displayAmt,
+                          badgeText: badgeLabel,
+                          onTap: canBid ? _bid : null,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(child: SizedBox.shrink()),
                       ],
                     );
                   },
@@ -2254,21 +2257,22 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           ],
         ),
         // Full-Width Player Name Plate (name appears exactly once, perfectly centred)
-        const SizedBox(height: 7),
+        const SizedBox(height: 8),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF0A1638), Color(0xFF0E2666)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              colors: [Color(0xFF0A1638), Color(0xFF13317C), Color(0xFF0A1638)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFF5B700).withOpacity(0.6), width: 1.3),
+            border: Border.all(color: const Color(0xFFF5B700).withOpacity(0.75), width: 1.4),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0A1638).withOpacity(0.22),
+                color: const Color(0xFF0A1638).withOpacity(0.24),
                 blurRadius: 12,
                 offset: const Offset(0, 5),
               ),
@@ -2279,11 +2283,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w900,
+            style: AppFonts.display(
+              size: 17.5,
               color: Colors.white,
-              letterSpacing: 0.2,
+              letterSpacing: 0.35,
+              tabular: false,
             ),
           ),
         ),
@@ -3953,13 +3957,17 @@ class _TactilePassButtonState extends State<_TactilePassButton> {
                 ),
               ),
               const SizedBox(height: 3.5),
-              Text(
-                widget.label,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.45,
-                  color: active ? const Color(0xFF334155) : const Color(0xFF94A3B8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.45,
+                    color: active ? const Color(0xFF334155) : const Color(0xFF94A3B8),
+                  ),
                 ),
               ),
             ],
