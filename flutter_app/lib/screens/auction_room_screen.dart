@@ -151,6 +151,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       _socket!.connectAndJoin(widget.roomCode!);
     }
 
+    // Allowlisted accounts auto-join the live voice call the moment the room opens.
+    if (!widget.isSolo && widget.roomCode != null && AppConfig.canUseLiveVoice && AppConfig.autoJoinVoice) {
+      _scheduleAutoVoiceJoin();
+    }
+
     _uiTick = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted || _room?.status != 'LIVE') return;
       final r = _room;
@@ -1182,6 +1187,18 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
+  /// Small settle delay so the room UI paints before the mic-permission prompt appears.
+  Future<void> _scheduleAutoVoiceJoin() async {
+    await Future.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+    final code = widget.roomCode;
+    if (code == null || code.isEmpty) return;
+    if (_agoraVoice.joined || _agoraVoice.joining) return;
+    if (!AppConfig.canUseLiveVoice || !AppConfig.autoJoinVoice) return;
+    final err = await _agoraVoice.joinRoom(code);
+    if (err != null && mounted) _showMsg(err);
+  }
+
   Future<void> _onHeaderVoiceTap(AuctionRoomSnapshot r) async {
     if (!_agoraVoice.joined) {
       if (_agoraVoice.joining) return;
@@ -1337,6 +1354,35 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         ),
                         icon: const Icon(Icons.call_end_rounded, size: 19),
                         label: const Text('LEAVE VOICE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.only(left: 12, right: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: _border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.bolt_rounded, size: 18, color: _navy),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Auto-join voice on room entry',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _ink),
+                            ),
+                          ),
+                          Switch(
+                            value: AppConfig.autoJoinVoice,
+                            activeColor: _emerald,
+                            onChanged: (v) async {
+                              await AppConfig.setAutoJoinVoice(v);
+                              if (ctx.mounted) setSheet(() {});
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ],

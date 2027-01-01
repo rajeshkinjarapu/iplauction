@@ -10,6 +10,7 @@ class AppConfig {
   static const String _userMobileKey = 'ca_user_mobile';
   static const String _userRoleKey = 'ca_user_role';
   static const String _avatarVersionKey = 'ca_avatar_version';
+  static const String _autoJoinVoiceKey = 'ca_auto_join_voice';
 
   static String userName = 'Auction Owner';
   static String clientId = 'm-guest';
@@ -52,6 +53,16 @@ class AppConfig {
     return digits == '9502924437' || (digits.length == 12 && digits.endsWith('9502924437'));
   }
 
+  /// Auto-join the live voice call the moment a room opens (allowlisted accounts).
+  /// Turning this off in the voice sheet is remembered across launches.
+  static bool autoJoinVoice = true;
+
+  static Future<void> setAutoJoinVoice(bool value) async {
+    autoJoinVoice = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_autoJoinVoiceKey, value);
+  }
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('ca_server_url');
@@ -64,6 +75,7 @@ class AppConfig {
     userMobile = prefs.getString(_userMobileKey) ?? '';
     userRole = prefs.getString(_userRoleKey) ?? '';
     avatarVersion = prefs.getInt(_avatarVersionKey) ?? 0;
+    autoJoinVoice = prefs.getBool(_autoJoinVoiceKey) ?? true;
 
     final savedId = prefs.getString(_clientIdKey);
     if (userId.isNotEmpty) {
