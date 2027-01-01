@@ -142,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 1:
         return 'Public Rooms (${_publicRooms.length})';
       case 2:
-        return 'Auction Players (${212 + AppConfig.customPlayers.length})';
+        return 'Auction Players (${(212 - AppConfig.hiddenPlayers.length).clamp(0, 212) + AppConfig.customPlayers.length})';
       case 3:
         return 'My Wallet';
       case 4:
@@ -645,7 +645,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.groups_rounded,
                   iconBg: const Color(0xFFEFF6FF),
                   iconColor: const Color(0xFF2563EB),
-                  title: 'Auction Players List (${212 + AppConfig.customPlayers.length})',
+                  title: 'Auction Players List (${(212 - AppConfig.hiddenPlayers.length).clamp(0, 212) + AppConfig.customPlayers.length})',
                   subtitle: 'Browse stats, roles & base prices',
                   onTap: () => setState(() => _navIndex = 2),
                 ),

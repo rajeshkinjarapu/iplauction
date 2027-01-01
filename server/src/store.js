@@ -9,6 +9,7 @@ let usersMap = new Map(); // id -> user
 let coinTransactions = [];
 let coinRequests = [];
 let customPlayers = [];
+let hiddenPlayers = [];
 let adminCommissionTotal = 0;
 let adminFundAdded = 0;
 let adminFundWithdrawn = 0;
@@ -54,6 +55,9 @@ function loadStore() {
     coinTransactions = Array.isArray(parsed?.coinTransactions) ? parsed.coinTransactions : [];
     coinRequests = Array.isArray(parsed?.coinRequests) ? parsed.coinRequests : [];
     customPlayers = Array.isArray(parsed?.customPlayers) ? parsed.customPlayers : [];
+    hiddenPlayers = Array.isArray(parsed?.hiddenPlayers)
+      ? Array.from(new Set(parsed.hiddenPlayers.map((n) => String(n || '').trim().toLowerCase()).filter(Boolean)))
+      : [];
     adminCommissionTotal = Math.max(0, Math.floor(Number(parsed?.adminCommissionTotal) || 0));
     adminFundAdded = Math.max(0, Math.floor(Number(parsed?.adminFundAdded) || 0));
     adminFundWithdrawn = Math.max(0, Math.floor(Number(parsed?.adminFundWithdrawn) || 0));
@@ -117,6 +121,7 @@ function loadStore() {
     coinTransactions = [];
     coinRequests = [];
     customPlayers = [];
+    hiddenPlayers = [];
     coinSettings = defaultCoinSettings();
   }
   return roomsMap;
@@ -136,6 +141,7 @@ function flushStoreSync() {
       coinRequests: coinRequests.slice(-1000),
       coinTransactions: coinTransactions.slice(-5000),
       customPlayers,
+      hiddenPlayers,
     };
     const tmpFile = `${DB_FILE}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(payload), 'utf8');
@@ -277,6 +283,30 @@ function deleteCustomPlayerById(id) {
   const [removed] = customPlayers.splice(idx, 1);
   flushStoreSync();
   return removed;
+}
+
+function listHiddenPlayers() {
+  return hiddenPlayers.slice();
+}
+
+function hidePlayer(name) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return hiddenPlayers.slice();
+  if (!hiddenPlayers.includes(key)) {
+    hiddenPlayers.push(key);
+    flushStoreSync();
+  }
+  return hiddenPlayers.slice();
+}
+
+function unhidePlayer(name) {
+  const key = String(name || '').trim().toLowerCase();
+  const next = hiddenPlayers.filter((n) => n !== key);
+  if (next.length !== hiddenPlayers.length) {
+    hiddenPlayers = next;
+    flushStoreSync();
+  }
+  return hiddenPlayers.slice();
 }
 
 // ── Coins Wallet, Ledger, Requests & Settings ──
@@ -570,6 +600,9 @@ module.exports = {
   addCustomPlayer,
   updateCustomPlayer,
   deleteCustomPlayerById,
+  listHiddenPlayers,
+  hidePlayer,
+  unhidePlayer,
   getCoinSettings,
   updateCoinSettings,
   getUserCoins,

@@ -504,6 +504,13 @@ class SocketService {
       final res = await http.get(uri).timeout(const Duration(seconds: 6));
       if (res.statusCode == 200) {
         final body = _decodeJson(res);
+        final rawHidden = body['hiddenPlayers'];
+        if (rawHidden is List) {
+          AppConfig.hiddenPlayers = rawHidden
+              .map((n) => n.toString().trim().toLowerCase())
+              .where((n) => n.isNotEmpty)
+              .toSet();
+        }
         final raw = body['players'];
         if (raw is List) {
           final parsed = raw
@@ -567,6 +574,55 @@ class SocketService {
     }
     AppConfig.customPlayers = AppConfig.customPlayers.where((p) => p.id != id).toList();
     AppConfig.playerPhotoVersions.remove(name.trim().toLowerCase());
+  }
+
+  Future<void> hideAdminPresetPlayer(String name) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/players/hide');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({'name': name.trim()}),
+        )
+        .timeout(const Duration(seconds: 10));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to remove player');
+    }
+    final rawHidden = body['hiddenPlayers'];
+    if (rawHidden is List) {
+      AppConfig.hiddenPlayers = rawHidden
+          .map((n) => n.toString().trim().toLowerCase())
+          .where((n) => n.isNotEmpty)
+          .toSet();
+    } else {
+      AppConfig.hiddenPlayers = {...AppConfig.hiddenPlayers, name.trim().toLowerCase()};
+    }
+  }
+
+  Future<void> restoreAdminPresetPlayer(String name) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/admin/players/restore');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({'name': name.trim()}),
+        )
+        .timeout(const Duration(seconds: 10));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to restore player');
+    }
+    final rawHidden = body['hiddenPlayers'];
+    if (rawHidden is List) {
+      AppConfig.hiddenPlayers = rawHidden
+          .map((n) => n.toString().trim().toLowerCase())
+          .where((n) => n.isNotEmpty)
+          .toSet();
+    } else {
+      AppConfig.hiddenPlayers = Set<String>.from(AppConfig.hiddenPlayers)
+        ..remove(name.trim().toLowerCase());
+    }
   }
 
   Future<AuctionRoomSnapshot> createRoom({

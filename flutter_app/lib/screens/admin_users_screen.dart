@@ -1005,6 +1005,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 
   Future<void> _deleteCustomPlayer(AuctionPlayer p) async {
+    final isAdded = p.id.startsWith('cp-');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Theme(
@@ -1013,7 +1014,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Text('Remove Player?', style: TextStyle(fontWeight: FontWeight.w900, color: _ink)),
-          content: Text('Remove "${p.name}" from the auction pool? Existing live rooms keep their squads.'),
+          content: Text(
+            isAdded
+                ? 'Permanently remove "${p.name}" from the auction pool? Existing live rooms keep their squads.'
+                : 'Remove "${p.name}" from the auction pool? Existing live rooms keep their squads. You can restore anytime from the Hidden filter.',
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
             FilledButton(
@@ -1027,11 +1032,31 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     );
     if (ok != true) return;
     try {
-      await _socket.deleteAdminCustomPlayer(p.id, p.name);
+      if (isAdded) {
+        await _socket.deleteAdminCustomPlayer(p.id, p.name);
+      } else {
+        await _socket.hideAdminPresetPlayer(p.name);
+      }
       if (!mounted) return;
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Removed ${p.name} from auction pool')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: const Color(0xFFDC2626)),
+      );
+    }
+  }
+
+  Future<void> _restorePresetPlayer(AuctionPlayer p) async {
+    try {
+      await _socket.restoreAdminPresetPlayer(p.name);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Restored ${p.name} to auction pool'), backgroundColor: _emerald),
       );
     } catch (e) {
       if (!mounted) return;
@@ -1478,11 +1503,18 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
 
   Widget _buildPlayersTab() {
     final q = _playerSearchCtrl.text.trim().toLowerCase();
+    final hiddenList = _builtInPlayers
+        .where((p) => AppConfig.hiddenPlayers.contains(p.name.trim().toLowerCase()))
+        .toList();
+    final activePlayers = _allPlayers
+        .where((p) => !AppConfig.hiddenPlayers.contains(p.name.trim().toLowerCase()))
+        .toList();
     final addedCount = AppConfig.customPlayers.length;
-    final customCount = _allPlayers.where((p) => AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase())).length;
-    final autoCount = _allPlayers.length - customCount;
+    final customCount = activePlayers.where((p) => AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase())).length;
+    final autoCount = activePlayers.length - customCount;
 
-    final list = _allPlayers.where((p) {
+    final baseList = _playerFilter == 'HIDDEN' ? hiddenList : activePlayers;
+    final list = baseList.where((p) {
       final isCustomPhoto = AppConfig.playerPhotoVersions.containsKey(p.name.toLowerCase());
       final isAdded = p.id.startsWith('cp-');
       if (_playerFilter == 'ADDED' && !isAdded) return false;
@@ -1550,16 +1582,21 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     ],
                   ),
                   const SizedBox(height: 9),
-                  Row(
-                    children: [
-                      _adminPhotoFilterChip('ALL', 'All (${_allPlayers.length})'),
-                      const SizedBox(width: 6),
-                      _adminPhotoFilterChip('ADDED', 'Added ($addedCount)'),
-                      const SizedBox(width: 6),
-                      _adminPhotoFilterChip('CUSTOM', 'Photo ($customCount)'),
-                      const SizedBox(width: 6),
-                      _adminPhotoFilterChip('AUTO', 'Auto ($autoCount)'),
-                    ],
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _adminPhotoFilterChip('ALL', 'All (${activePlayers.length})'),
+                        const SizedBox(width: 6),
+                        _adminPhotoFilterChip('ADDED', 'Added ($addedCount)'),
+                        const SizedBox(width: 6),
+                        _adminPhotoFilterChip('CUSTOM', 'Photo ($customCount)'),
+                        const SizedBox(width: 6),
+                        _adminPhotoFilterChip('AUTO', 'Auto ($autoCount)'),
+                        const SizedBox(width: 6),
+                        _adminPhotoFilterChip('HIDDEN', 'Hidden (${hiddenList.length})'),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -1665,28 +1702,44 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      if (isAdded)
+                      if (_playerFilter == 'HIDDEN')
+                        SizedBox(
+                          height: 36,
+                          child: FilledButton.icon(
+                            onPressed: isBusy ? null : () => _restorePresetPlayer(p),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _emerald,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 11),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                            ),
+                            icon: const Icon(Icons.restore_rounded, size: 16),
+                            label: const Text('RESTORE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
+                          ),
+                        )
+                      else ...[
                         IconButton(
                           onPressed: isBusy ? null : () => _deleteCustomPlayer(p),
                           icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 20),
                           tooltip: 'Remove Player',
                         ),
-                      SizedBox(
-                        height: 36,
-                        child: FilledButton.icon(
-                          onPressed: isBusy ? null : () => _openChangePhotoSheet(p),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: _navy,
-                            foregroundColor: _gold,
-                            padding: const EdgeInsets.symmetric(horizontal: 11),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                        SizedBox(
+                          height: 36,
+                          child: FilledButton.icon(
+                            onPressed: isBusy ? null : () => _openChangePhotoSheet(p),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _navy,
+                              foregroundColor: _gold,
+                              padding: const EdgeInsets.symmetric(horizontal: 11),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                            ),
+                            icon: isBusy
+                                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
+                                : const Icon(Icons.photo_camera_rounded, size: 15),
+                            label: Text(isBusy ? '...' : 'CHANGE', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
                           ),
-                          icon: isBusy
-                              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
-                              : const Icon(Icons.photo_camera_rounded, size: 15),
-                          label: Text(isBusy ? '...' : 'CHANGE', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 );
@@ -1700,23 +1753,21 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
 
   Widget _adminPhotoFilterChip(String value, String label) {
     final active = _playerFilter == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _playerFilter = value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: active ? _navy : Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: active ? _navy : _border),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: active ? Colors.white : _ink),
-          ),
+    return GestureDetector(
+      onTap: () => setState(() => _playerFilter = value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? _navy : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: active ? _navy : _border),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: active ? Colors.white : _ink),
         ),
       ),
     );

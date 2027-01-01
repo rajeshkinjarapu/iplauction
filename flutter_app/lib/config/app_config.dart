@@ -20,6 +20,7 @@ class AppConfig {
   static int entryFee = 10;
   static Map<String, int> playerPhotoVersions = {};
   static List<AuctionPlayer> customPlayers = [];
+  static Set<String> hiddenPlayers = <String>{};
 
   static String playerPhotoUrl(String name) {
     final clean = name.trim();

@@ -22,7 +22,9 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
   static const _gold = Color(0xFFF5B700);
   static const _emerald = Color(0xFF059669);
 
-  List<AuctionPlayer> get _allPlayers => [...IplPreset.buildPlayers(), ...AppConfig.customPlayers];
+  List<AuctionPlayer> get _allPlayers => [...IplPreset.buildPlayers(), ...AppConfig.customPlayers]
+      .where((p) => !AppConfig.hiddenPlayers.contains(p.name.trim().toLowerCase()))
+      .toList();
   final TextEditingController _searchCtrl = TextEditingController();
   String _search = '';
   String _roleFilter = 'ALL'; // ALL, MARQUEE, BAT, WK, AR, BOWL

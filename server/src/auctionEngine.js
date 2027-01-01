@@ -543,7 +543,10 @@ function createRoom(options = {}) {
     players: [],
   }));
 
-  const allCatalogPlayers = [...IPL_PLAYERS, ...store.listCustomPlayers()];
+  const hiddenSet = new Set(store.listHiddenPlayers());
+  const allCatalogPlayers = [...IPL_PLAYERS, ...store.listCustomPlayers()].filter(
+    (p) => p && !hiddenSet.has(String(p.name || '').trim().toLowerCase())
+  );
   const rawPlayers =
     Array.isArray(options.players) && options.players.length > 0
       ? options.players

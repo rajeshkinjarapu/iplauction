@@ -52,7 +52,9 @@ class LocalAuctionEngine {
         t.ownerClientId = AppConfig.clientId;
       }
     }
-    players = IplPreset.buildPlayers();
+    players = IplPreset.buildPlayers()
+        .where((p) => !AppConfig.hiddenPlayers.contains(p.name.trim().toLowerCase()))
+        .toList();
     // Apply fixed retained cores: 3 players for MEGA/MINI/CLASSIC_11 (₹43 Cr), 1 main player for SPRINT_5 (₹18 Cr)
     if (mode == 'MINI' || mode == 'MEGA' || mode == 'IPL' || mode == 'CLASSIC_11' || mode == 'SPRINT_5') {
       final retainCap = mode == 'SPRINT_5' ? 1 : 3;

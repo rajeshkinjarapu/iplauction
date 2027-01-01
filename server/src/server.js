@@ -936,7 +936,8 @@ app.get('/api/presets', (_req, res) => {
 app.get('/api/custom-players', (_req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const players = store.listCustomPlayers();
-  res.json({ ok: true, count: players.length, players });
+  const hiddenPlayers = store.listHiddenPlayers();
+  res.json({ ok: true, count: players.length, players, hiddenPlayers });
 });
 
 app.post('/api/admin/custom-players', auth.requireAdmin, (req, res) => {
@@ -1224,6 +1225,24 @@ app.delete('/api/admin/custom-players/:id', auth.requireAdmin, (req, res) => {
     photoBytesCache.delete(key);
   }
   return res.json({ ok: true, id, name: removed.name, message: `Removed "${removed.name}".` });
+});
+
+app.post('/api/admin/players/hide', auth.requireAdmin, (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  if (name.length < 2) {
+    return res.status(400).json({ ok: false, message: 'Player name is required.' });
+  }
+  const hiddenPlayers = store.hidePlayer(name);
+  return res.json({ ok: true, name, hiddenPlayers, message: `Removed "${name}" from auction pool.` });
+});
+
+app.post('/api/admin/players/restore', auth.requireAdmin, (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  if (name.length < 2) {
+    return res.status(400).json({ ok: false, message: 'Player name is required.' });
+  }
+  const hiddenPlayers = store.unhidePlayer(name);
+  return res.json({ ok: true, name, hiddenPlayers, message: `Restored "${name}" to auction pool.` });
 });
 
 const TEAM_WIKI_TITLES = {
