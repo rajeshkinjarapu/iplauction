@@ -409,6 +409,7 @@ class SocketService {
           mobile: (user['mobile'] ?? '').toString(),
           role: user['role'].toString(),
           userCoins: (user['coins'] as num?)?.toInt() ?? AppConfig.coins,
+          userAvatarVersion: (user['avatarVersion'] as num?)?.toInt() ?? 0,
         );
       }
       return true;
@@ -496,6 +497,42 @@ class SocketService {
       throw Exception(body['message']?.toString() ?? 'Failed to reset photo');
     }
     AppConfig.playerPhotoVersions.remove(name.trim().toLowerCase());
+  }
+
+  Future<void> deleteMyAvatar() async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/avatar');
+    final res = await http
+        .delete(uri, headers: _jsonHeaders(withAuth: true))
+        .timeout(const Duration(seconds: 10));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to remove profile photo');
+    }
+    await AppConfig.setAvatarVersion(0);
+  }
+
+  Future<int> uploadMyAvatar({
+    required List<int> bytes,
+    String mimeType = 'image/jpeg',
+  }) async {
+    final uri = Uri.parse('${AppConfig.serverUrl}/api/auth/avatar');
+    final res = await http
+        .post(
+          uri,
+          headers: _jsonHeaders(withAuth: true),
+          body: jsonEncode({
+            'imageBase64': base64Encode(bytes),
+            'mimeType': mimeType,
+          }),
+        )
+        .timeout(const Duration(seconds: 25));
+    final body = _decodeJson(res);
+    if (res.statusCode >= 400 || body['ok'] != true) {
+      throw Exception(body['message']?.toString() ?? 'Failed to upload profile photo');
+    }
+    final ver = (body['avatarVersion'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch;
+    await AppConfig.setAvatarVersion(ver);
+    return ver;
   }
 
   Future<List<AuctionPlayer>> fetchCustomPlayers() async {

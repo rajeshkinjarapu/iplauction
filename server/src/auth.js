@@ -132,6 +132,7 @@ function sanitizeUser(user) {
     mobile: user.mobile,
     role: user.role,
     coins: Math.max(0, Math.floor(Number(user.coins) || 0)),
+    avatarVersion: Number(user.avatarVersion) || 0,
     isDefaultAdmin: Boolean(user.isDefaultAdmin),
     createdAt: user.createdAt,
   };

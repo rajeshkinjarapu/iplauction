@@ -9,6 +9,7 @@ class AppConfig {
   static const String _userIdKey = 'ca_user_id';
   static const String _userMobileKey = 'ca_user_mobile';
   static const String _userRoleKey = 'ca_user_role';
+  static const String _avatarVersionKey = 'ca_avatar_version';
 
   static String userName = 'Auction Owner';
   static String clientId = 'm-guest';
@@ -18,6 +19,7 @@ class AppConfig {
   static String userRole = ''; // 'ADMIN' or 'PLAYER'
   static int coins = 0;
   static int entryFee = 10;
+  static int avatarVersion = 0;
   static Map<String, int> playerPhotoVersions = {};
   static List<AuctionPlayer> customPlayers = [];
   static Set<String> hiddenPlayers = <String>{};
@@ -28,6 +30,11 @@ class AppConfig {
     final ver = playerPhotoVersions[key];
     final base = '$serverUrl/api/player-photo?name=${Uri.encodeComponent(clean)}';
     return ver != null ? '$base&v=$ver' : base;
+  }
+
+  static String userAvatarUrl(String id, [int? ver]) {
+    final v = ver ?? avatarVersion;
+    return '$serverUrl/api/user-avatar/${Uri.encodeComponent(id.trim())}?v=$v';
   }
 
   static bool get isLoggedIn => authToken.isNotEmpty && userId.isNotEmpty && userRole.isNotEmpty;
@@ -49,6 +56,7 @@ class AppConfig {
     userId = prefs.getString(_userIdKey) ?? '';
     userMobile = prefs.getString(_userMobileKey) ?? '';
     userRole = prefs.getString(_userRoleKey) ?? '';
+    avatarVersion = prefs.getInt(_avatarVersionKey) ?? 0;
 
     final savedId = prefs.getString(_clientIdKey);
     if (userId.isNotEmpty) {
@@ -68,6 +76,7 @@ class AppConfig {
     required String mobile,
     required String role,
     int? userCoins,
+    int? userAvatarVersion,
   }) async {
     authToken = token;
     userId = id;
@@ -76,6 +85,7 @@ class AppConfig {
     userRole = role.toUpperCase();
     clientId = id;
     if (userCoins != null) coins = userCoins;
+    if (userAvatarVersion != null) avatarVersion = userAvatarVersion;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_authTokenKey, authToken);
@@ -84,6 +94,13 @@ class AppConfig {
     await prefs.setString(_userMobileKey, userMobile);
     await prefs.setString(_userRoleKey, userRole);
     await prefs.setString(_clientIdKey, clientId);
+    await prefs.setInt(_avatarVersionKey, avatarVersion);
+  }
+
+  static Future<void> setAvatarVersion(int ver) async {
+    avatarVersion = ver;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_avatarVersionKey, ver);
   }
 
   static Future<void> clearSession() async {
@@ -92,11 +109,13 @@ class AppConfig {
     userMobile = '';
     userRole = '';
     coins = 0;
+    avatarVersion = 0;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_authTokenKey);
     await prefs.remove(_userIdKey);
     await prefs.remove(_userMobileKey);
     await prefs.remove(_userRoleKey);
+    await prefs.remove(_avatarVersionKey);
   }
 
   static Future<void> saveUserName(String name) async {

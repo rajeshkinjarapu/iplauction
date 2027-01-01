@@ -227,13 +227,35 @@ async function resolveWikiThumb(playerName) {
 const app = express();
 app.use(cors({ origin: true, credentials: true }));
 app.use((req, res, next) => {
-  if (req.path === '/api/admin/player-photo') return next();
+  if (req.path === '/api/admin/player-photo' || req.path === '/api/auth/avatar') return next();
   return express.json({ limit: '5mb' })(req, res, next);
 });
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Persistent custom player photo storage (lives inside data/ so deploys NEVER wipe uploads!)
 const CUSTOM_PHOTOS_DIR = path.join(__dirname, '..', 'data', 'player_photos');
+const USER_AVATARS_DIR = path.join(__dirname, '..', 'data', 'user_avatars');
+function ensureUserAvatarsDir() {
+  if (!fs.existsSync(USER_AVATARS_DIR)) {
+    fs.mkdirSync(USER_AVATARS_DIR, { recursive: true });
+  }
+}
+function slugUserId(id) {
+  return String(id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+}
+function findUserAvatarFile(userId) {
+  const slug = slugUserId(userId);
+  if (!slug) return null;
+  ensureUserAvatarsDir();
+  for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+    const fp = path.join(USER_AVATARS_DIR, `${slug}.${ext}`);
+    if (fs.existsSync(fp)) {
+      const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+      return { fp, mime, ext };
+    }
+  }
+  return null;
+}
 const customPhotoVersions = new Map(); // lowerName -> timestamp ms
 function ensureCustomPhotosDir() {
   if (!fs.existsSync(CUSTOM_PHOTOS_DIR)) {
@@ -490,6 +512,101 @@ app.get('/api/auth/me', auth.requireAuth, (req, res) => {
     return res.status(401).json({ ok: false, message: 'Account not found. Please register again.' });
   }
   return res.json({ ok: true, user: auth.sanitizeUser(user) });
+});
+
+// ── User Profile Avatar (Upload / View / Remove) ──
+app.get('/api/user-avatar/:userId', (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const found = findUserAvatarFile(req.params.userId);
+  if (!found) {
+    return res.status(404).json({ ok: false, message: 'No profile photo.' });
+  }
+  try {
+    const buf = fs.readFileSync(found.fp);
+    res.setHeader('Content-Type', found.mime);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.send(buf);
+  } catch (_) {
+    return res.status(404).json({ ok: false, message: 'Profile photo unreadable.' });
+  }
+});
+
+app.post(
+  '/api/auth/avatar',
+  express.json({ limit: '10mb' }),
+  auth.requireAuth,
+  async (req, res) => {
+    try {
+      const user = store.getUserById(req.user.uid);
+      if (!user) {
+        return res.status(404).json({ ok: false, message: 'Account not found.' });
+      }
+      const rawB64 = String(req.body?.imageBase64 || '').trim();
+      if (!rawB64) {
+        return res.status(400).json({ ok: false, message: 'Image data is required.' });
+      }
+      const cleanB64 = rawB64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+      const rawBuf = Buffer.from(cleanB64, 'base64');
+      if (!rawBuf.length) {
+        return res.status(400).json({ ok: false, message: 'Empty image file.' });
+      }
+      if (rawBuf.length > 8 * 1024 * 1024) {
+        return res.status(413).json({ ok: false, message: 'Max profile photo size is 8 MB.' });
+      }
+
+      const slug = slugUserId(user.id);
+      if (!slug) {
+        return res.status(400).json({ ok: false, message: 'Invalid user ID.' });
+      }
+      ensureUserAvatarsDir();
+      for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+        const oldPath = path.join(USER_AVATARS_DIR, `${slug}.${ext}`);
+        try { if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath); } catch (_) {}
+      }
+
+      const mimeIn = String(req.body?.mimeType || 'image/jpeg').toLowerCase();
+      const rawExt = mimeIn.includes('png') ? 'png' : mimeIn.includes('webp') ? 'webp' : 'jpg';
+      const tmpIn = path.join(os.tmpdir(), `ca-avatar-in-${slug}-${Date.now()}`);
+      const finalJpg = path.join(USER_AVATARS_DIR, `${slug}.jpg`);
+      fs.writeFileSync(tmpIn, rawBuf);
+
+      const compressed = await compressPlayerPhotoViaPython(tmpIn, finalJpg);
+      if (compressed) {
+        try { fs.unlinkSync(tmpIn); } catch (_) {}
+      } else {
+        const fallbackPath = path.join(USER_AVATARS_DIR, `${slug}.${rawExt}`);
+        fs.renameSync(tmpIn, fallbackPath);
+      }
+
+      const version = Date.now();
+      store.updateUserProfile(user.id, { avatarVersion: version });
+
+      return res.json({
+        ok: true,
+        avatarVersion: version,
+        url: `/api/user-avatar/${encodeURIComponent(user.id)}?v=${version}`,
+      });
+    } catch (err) {
+      return res.status(500).json({ ok: false, message: err?.message || 'Failed to save profile photo.' });
+    }
+  }
+);
+
+app.delete('/api/auth/avatar', auth.requireAuth, (req, res) => {
+  const user = store.getUserById(req.user.uid);
+  if (!user) {
+    return res.status(404).json({ ok: false, message: 'Account not found.' });
+  }
+  const slug = slugUserId(user.id);
+  if (slug) {
+    ensureUserAvatarsDir();
+    for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+      const oldPath = path.join(USER_AVATARS_DIR, `${slug}.${ext}`);
+      try { if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath); } catch (_) {}
+    }
+  }
+  store.updateUserProfile(user.id, { avatarVersion: 0 });
+  return res.json({ ok: true, avatarVersion: 0 });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

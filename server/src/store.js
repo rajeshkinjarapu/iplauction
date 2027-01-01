@@ -225,6 +225,7 @@ function updateUserProfile(id, patch = {}) {
   if (patch.mobile !== undefined) u.mobile = String(patch.mobile).trim();
   if (patch.role !== undefined) u.role = String(patch.role).trim().toUpperCase();
   if (patch.pinHash !== undefined) u.pinHash = patch.pinHash;
+  if (patch.avatarVersion !== undefined) u.avatarVersion = Math.max(0, Number(patch.avatarVersion) || 0);
   u.updatedAt = Date.now();
   flushStoreSync();
   return u;

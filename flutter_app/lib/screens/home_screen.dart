@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../config/app_config.dart';
 import '../config/app_fonts.dart';
 import '../models/auction_models.dart';
@@ -35,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _joinCodeCtrl = TextEditingController();
   List<PublicRoomSummary> _publicRooms = [];
   bool _loadingRooms = false;
+  bool _uploadingAvatar = false;
   bool? _serverOnline;
   int _navIndex = 0; // 0: Home, 1: Rooms, 2: Players, 3: Wallet, 4: Profile
   int _walletRefreshTick = 0;
@@ -58,6 +61,142 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     _refreshStatus();
+  }
+
+  Future<void> _pickAndUploadAvatar(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() => _uploadingAvatar = true);
+      final name = picked.name.toLowerCase();
+      final mime = name.endsWith('.png')
+          ? 'image/png'
+          : name.endsWith('.webp')
+              ? 'image/webp'
+              : 'image/jpeg';
+      await _socketService.uploadMyAvatar(bytes: bytes, mimeType: mime);
+      if (!mounted) return;
+      setState(() => _uploadingAvatar = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile photo updated!'), backgroundColor: _emerald),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _uploadingAvatar = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: const Color(0xFFDC2626),
+        ),
+      );
+    }
+  }
+
+  Future<void> _removeAvatar() async {
+    try {
+      setState(() => _uploadingAvatar = true);
+      await _socketService.deleteMyAvatar();
+      if (!mounted) return;
+      setState(() => _uploadingAvatar = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile photo removed.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _uploadingAvatar = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: const Color(0xFFDC2626),
+        ),
+      );
+    }
+  }
+
+  void _openAvatarSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Profile Photo',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Upload a photo from gallery or camera.',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _muted),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                tileColor: const Color(0xFFF1F5F9),
+                leading: const Icon(Icons.photo_library_rounded, color: _navy),
+                title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickAndUploadAvatar(ImageSource.gallery);
+                },
+              ),
+              if (!kIsWeb) ...[
+                const SizedBox(height: 8),
+                ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  tileColor: const Color(0xFFF1F5F9),
+                  leading: const Icon(Icons.camera_alt_rounded, color: _emerald),
+                  title: const Text('Take a Photo', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _pickAndUploadAvatar(ImageSource.camera);
+                  },
+                ),
+              ],
+              if (AppConfig.avatarVersion > 0) ...[
+                const SizedBox(height: 8),
+                ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  tileColor: const Color(0xFFFEF2F2),
+                  leading: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626)),
+                  title: const Text('Remove Photo', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFDC2626))),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _removeAvatar();
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _confirmLogout() async {
@@ -102,6 +241,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final ok = await _socketService.checkHealth();
     List<PublicRoomSummary> list = [];
     if (ok) {
+      try {
+        await _socketService.verifySession();
+      } catch (_) {}
       try {
         list = await _socketService.fetchPublicRooms();
       } catch (_) {}
@@ -486,132 +628,373 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildProfileTab() {
     final isAdmin = AppConfig.isAdmin;
+    final playerCount = (212 - AppConfig.hiddenPlayers.length).clamp(0, 212) + AppConfig.customPlayers.length;
+    final serverOk = _serverOnline == true;
+    final serverColor = serverOk
+        ? const Color(0xFF34D399)
+        : (_serverOnline == false ? const Color(0xFFF87171) : const Color(0xFFFDE68A));
+    final serverText = serverOk ? 'Online' : (_serverOnline == false ? 'Offline' : 'Sync...');
+
     return RefreshIndicator(
       onRefresh: _refreshStatus,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
         children: [
-          // User Hero Card
+          // ── Premium Stadium Hero Card ──
           Container(
-            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [_navyDark, Color(0xFF153482)],
+                colors: [Color(0xFF060E27), _navy, Color(0xFF173C99)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: _gold.withOpacity(0.5), width: 1.3),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: _gold.withOpacity(0.55), width: 1.4),
               boxShadow: [
                 BoxShadow(
-                  color: _navyDark.withOpacity(0.18),
+                  color: _navyDark.withOpacity(0.28),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: _gold.withOpacity(0.10),
                   blurRadius: 18,
-                  offset: const Offset(0, 8),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 60,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(26.6),
+              child: Stack(
+                children: [
+                  // Subtle ambient glow circles
+                  Positioned(
+                    top: -45,
+                    right: -35,
+                    child: Container(
+                      width: 150,
+                      height: 150,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: isAdmin
-                              ? const [Color(0xFFFDE047), Color(0xFFF59E0B)]
-                              : const [Color(0xFF34D399), Color(0xFF059669)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        _userInitials(AppConfig.userName),
-                        style: AppFonts.display(
-                          size: 22,
-                          color: isAdmin ? _navyDark : Colors.white,
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [_gold.withOpacity(0.20), Colors.transparent],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppConfig.userName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppFonts.display(size: 20, color: Colors.white),
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
+                  ),
+                  Positioned(
+                    bottom: -55,
+                    left: -40,
+                    child: Container(
+                      width: 140,
+                      height: 140,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [const Color(0xFF38BDF8).withOpacity(0.16), Colors.transparent],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                    child: Column(
+                      children: [
+                        // Centered Avatar with Gold Ring + Camera Badge
+                        GestureDetector(
+                          onTap: _uploadingAvatar ? null : _openAvatarSheet,
+                          child: Stack(
+                            clipBehavior: Clip.none,
                             children: [
-                              const Icon(Icons.phone_android_rounded, size: 13.5, color: Color(0xFFCBD5E1)),
-                              const SizedBox(width: 4),
-                              Text(
-                                AppConfig.userMobile.isNotEmpty ? '+91 ${AppConfig.userMobile}' : 'Account Active',
-                                style: const TextStyle(fontSize: 12.5, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w700),
+                              Container(
+                                width: 92,
+                                height: 92,
+                                padding: const EdgeInsets.all(3.2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    colors: isAdmin
+                                        ? const [Color(0xFFFDE047), Color(0xFFF59E0B), Color(0xFFB45309)]
+                                        : const [Color(0xFF6EE7B7), Color(0xFF10B981), Color(0xFF047857)],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: (isAdmin ? _gold : _emerald).withOpacity(0.35),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: _navyDark,
+                                    border: Border.all(color: _navyDark, width: 2.2),
+                                  ),
+                                  child: ClipOval(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: isAdmin
+                                              ? const [Color(0xFFFDE047), Color(0xFFF59E0B)]
+                                              : const [Color(0xFF34D399), Color(0xFF059669)],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: _uploadingAvatar
+                                          ? CircularProgressIndicator(
+                                              strokeWidth: 2.6,
+                                              color: isAdmin ? _navyDark : Colors.white,
+                                            )
+                                          : (AppConfig.avatarVersion > 0 && AppConfig.userId.isNotEmpty)
+                                              ? Image.network(
+                                                  AppConfig.userAvatarUrl(AppConfig.userId, AppConfig.avatarVersion),
+                                                  width: 84,
+                                                  height: 84,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) => Text(
+                                                    _userInitials(AppConfig.userName),
+                                                    style: AppFonts.display(
+                                                      size: 28,
+                                                      color: isAdmin ? _navyDark : Colors.white,
+                                                    ),
+                                                  ),
+                                                )
+                                              : Text(
+                                                  _userInitials(AppConfig.userName),
+                                                  style: AppFonts.display(
+                                                    size: 28,
+                                                    color: isAdmin ? _navyDark : Colors.white,
+                                                  ),
+                                                ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [Color(0xFFFDE047), _gold],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: _navyDark, width: 2.2),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.32),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(Icons.camera_alt_rounded, size: 13.5, color: _navyDark),
+                                ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          AppConfig.userName,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.display(size: 22, color: Colors.white, letterSpacing: 0.2, tabular: false),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: (isAdmin ? _gold : _emerald).withOpacity(0.18),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: (isAdmin ? _gold : const Color(0xFF6EE7B7)).withOpacity(0.55),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isAdmin ? Icons.verified_rounded : Icons.sports_cricket_rounded,
+                                    size: 12.5,
+                                    color: isAdmin ? const Color(0xFFFDE047) : const Color(0xFF6EE7B7),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    isAdmin ? 'ADMIN VERIFIED' : 'PRO PLAYER',
+                                    style: TextStyle(
+                                      fontSize: 9.8,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.6,
+                                      color: isAdmin ? const Color(0xFFFDE047) : const Color(0xFF6EE7B7),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (AppConfig.userMobile.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.10),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: Colors.white.withOpacity(0.18)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.phone_android_rounded, size: 12, color: Color(0xFFE2E8F0)),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '+91 ${AppConfig.userMobile}',
+                                      style: const TextStyle(
+                                        fontSize: 10.2,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        // Glass Stat Row
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.09),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: Colors.white.withOpacity(0.14)),
+                                ),
+                                child: _ProfileQuickStat(
+                                  label: 'ROLE',
+                                  value: AppConfig.userRole,
+                                  color: isAdmin ? const Color(0xFFFDE68A) : const Color(0xFF6EE7B7),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+                                decoration: BoxDecoration(
+                                  color: _gold.withOpacity(0.13),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: _gold.withOpacity(0.32)),
+                                ),
+                                child: _ProfileQuickStat(
+                                  label: 'COINS',
+                                  value: isAdmin ? '∞' : '${AppConfig.coins}',
+                                  color: const Color(0xFFFDE047),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.09),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: Colors.white.withOpacity(0.14)),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 7,
+                                          height: 7,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: serverColor,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: serverColor.withOpacity(0.7),
+                                                blurRadius: 6,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          serverText,
+                                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: serverColor),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    const Text(
+                                      'SERVER',
+                                      style: TextStyle(
+                                        fontSize: 8.8,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFCBD5E1),
+                                        letterSpacing: 0.7,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: Colors.white.withOpacity(0.14)),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _ProfileQuickStat(
-                          label: 'ROLE',
-                          value: AppConfig.userRole,
-                          color: isAdmin ? const Color(0xFFFDE68A) : const Color(0xFF6EE7B7),
-                        ),
-                      ),
-                      Container(width: 1, height: 24, color: Colors.white.withOpacity(0.16)),
-                      Expanded(
-                        child: _ProfileQuickStat(
-                          label: 'COINS',
-                          value: isAdmin ? '∞' : '${AppConfig.coins}',
-                          color: _gold,
-                        ),
-                      ),
-                      Container(width: 1, height: 24, color: Colors.white.withOpacity(0.16)),
-                      Expanded(
-                        child: _ProfileQuickStat(
-                          label: 'SERVER',
-                          value: _serverOnline == true ? 'Online' : _serverOnline == false ? 'Offline' : 'Sync...',
-                          color: _serverOnline == true ? const Color(0xFF6EE7B7) : const Color(0xFFFCA5A5),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          // Quick Menu Card
+          // ── Section 1: Account & Controls ──
+          const Padding(
+            padding: EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              'ACCOUNT & CONTROLS',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w900,
+                color: _muted,
+                letterSpacing: 1.0,
+              ),
+            ),
+          ),
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _border),
-              boxShadow: [BoxShadow(color: _navyDark.withOpacity(0.04), blurRadius: 14, offset: const Offset(0, 5))],
+              border: Border.all(color: _border, width: 1.1),
+              boxShadow: [
+                BoxShadow(
+                  color: _navyDark.withOpacity(0.05),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
             ),
             child: Column(
               children: [
@@ -627,7 +1010,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       MaterialPageRoute(builder: (_) => const AdminUsersScreen()),
                     ),
                   ),
-                  const Divider(height: 1, indent: 60, color: _border),
+                  const Divider(height: 1, indent: 66, endIndent: 14, color: _border),
                 ],
                 _ProfileMenuTile(
                   icon: Icons.account_balance_wallet_rounded,
@@ -640,16 +1023,57 @@ class _HomeScreenState extends State<HomeScreen> {
                     _walletRefreshTick++;
                   }),
                 ),
-                const Divider(height: 1, indent: 60, color: _border),
+                const Divider(height: 1, indent: 66, endIndent: 14, color: _border),
+                _ProfileMenuTile(
+                  icon: Icons.add_a_photo_rounded,
+                  iconBg: const Color(0xFFEEF2FF),
+                  iconColor: _navy,
+                  title: AppConfig.avatarVersion > 0 ? 'Change Profile Photo' : 'Add Profile Photo',
+                  subtitle: 'Upload from gallery or take a photo',
+                  onTap: _uploadingAvatar ? () {} : _openAvatarSheet,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // ── Section 2: Auction & Tools ──
+          const Padding(
+            padding: EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              'AUCTION & TOOLS',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w900,
+                color: _muted,
+                letterSpacing: 1.0,
+              ),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _border, width: 1.1),
+              boxShadow: [
+                BoxShadow(
+                  color: _navyDark.withOpacity(0.05),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
                 _ProfileMenuTile(
                   icon: Icons.groups_rounded,
                   iconBg: const Color(0xFFEFF6FF),
                   iconColor: const Color(0xFF2563EB),
-                  title: 'Auction Players List (${(212 - AppConfig.hiddenPlayers.length).clamp(0, 212) + AppConfig.customPlayers.length})',
+                  title: 'Auction Players List ($playerCount)',
                   subtitle: 'Browse stats, roles & base prices',
                   onTap: () => setState(() => _navIndex = 2),
                 ),
-                const Divider(height: 1, indent: 60, color: _border),
+                const Divider(height: 1, indent: 66, endIndent: 14, color: _border),
                 _ProfileMenuTile(
                   icon: Icons.menu_book_rounded,
                   iconBg: const Color(0xFFF5F3FF),
@@ -661,7 +1085,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     MaterialPageRoute(builder: (_) => const RulesScreen()),
                   ),
                 ),
-                const Divider(height: 1, indent: 60, color: _border),
+                const Divider(height: 1, indent: 66, endIndent: 14, color: _border),
                 _ProfileMenuTile(
                   icon: Icons.refresh_rounded,
                   iconBg: const Color(0xFFF1F5F9),
@@ -673,12 +1097,22 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          // Prominent Logout Card
-          SizedBox(
+          // ── Polished Logout Button ──
+          Container(
             width: double.infinity,
-            height: 52,
+            height: 54,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFDC2626).withOpacity(0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
             child: FilledButton.icon(
               onPressed: _confirmLogout,
               style: FilledButton.styleFrom(
@@ -686,13 +1120,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 foregroundColor: const Color(0xFFDC2626),
                 elevation: 0,
                 side: const BorderSide(color: Color(0xFFFECACA), width: 1.4),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               ),
               icon: const Icon(Icons.logout_rounded, size: 20),
-              label: const Text('LOGOUT', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, letterSpacing: 0.7)),
+              label: const Text(
+                'LOGOUT',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, letterSpacing: 0.9),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
         ],
       ),
     );
