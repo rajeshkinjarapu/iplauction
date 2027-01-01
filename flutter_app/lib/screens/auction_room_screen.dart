@@ -1024,42 +1024,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
-  Widget _buildAutoBidPill() {
-    final mode = _myTeam?.autoBid;
-    final on = mode != null;
-    final isWin = mode == 'WIN';
-    final accent = !on ? const Color(0xFF64748B) : (isWin ? const Color(0xFFB45309) : const Color(0xFF0369A1));
-    return GestureDetector(
-      onTap: _openAutoBidSheet,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-        decoration: BoxDecoration(
-          color: !on
-              ? const Color(0xFFF1F5F9)
-              : (isWin ? const Color(0xFFFFFBEB) : const Color(0xFFEFF6FF)),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: on ? accent.withOpacity(0.55) : _border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.smart_toy_rounded, size: 13.5, color: accent),
-            const SizedBox(width: 3),
-            Text(
-              !on ? 'BOT OFF' : (isWin ? 'BOT WIN' : 'BOT SMART'),
-              style: TextStyle(
-                fontSize: 8.8,
-                fontWeight: FontWeight.w900,
-                color: accent,
-                letterSpacing: 0.3,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildChatLiveVoiceCard(AuctionRoomSnapshot r) {
     final joined = _agoraVoice.joined;
     final joining = _agoraVoice.joining;
@@ -1518,13 +1482,17 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           preferredSize: const Size.fromHeight(78),
           child: Container(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [_navyDark, _navy]),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF06102A), _navyDark, Color(0xFF16368C)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               border: const Border(bottom: BorderSide(color: _gold, width: 3)),
               boxShadow: [
                 BoxShadow(
-                  color: _navyDark.withOpacity(0.18),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+                  color: _navyDark.withOpacity(0.30),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -1736,19 +1704,41 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             Container(
               margin: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                gradient: const LinearGradient(
+                  colors: [Colors.white, Color(0xFFF8FAFF), Color(0xFFEDF2FC)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: _border, width: 1.2),
+                border: Border.all(color: _gold.withOpacity(0.55), width: 1.6),
                 boxShadow: [
                   BoxShadow(
-                    color: _navyDark.withOpacity(0.08),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+                    color: _navyDark.withOpacity(0.14),
+                    blurRadius: 26,
+                    offset: const Offset(0, 12),
+                  ),
+                  BoxShadow(
+                    color: _gold.withOpacity(0.12),
+                    blurRadius: 12,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
               child: Stack(
                 children: [
+                  // Premium gold crown accent
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      height: 3.5,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(colors: [Color(0xFFFDE047), Color(0xFFF5B700), Color(0xFFFDE047)]),
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                      ),
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: r.status == 'COMPLETED'
@@ -1873,6 +1863,9 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         ? 'UNSOLD'
                         : 'UNSOLD${r.passedBy.isNotEmpty ? ' ${r.passedBy.length}/${r.passRequired}' : ''}';
 
+                    final botOn = myTeam.autoBid != null;
+                    final botEnabled = _canUseAutoBid && r.status != 'SOLD_FLASH' && r.status != 'UNSOLD_FLASH';
+
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -1896,7 +1889,19 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                           onTap: canBid ? _bid : null,
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(child: SizedBox.shrink()),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: !_canUseAutoBid
+                                ? const SizedBox.shrink()
+                                : _TactileAutoBidButton(
+                                    mode: myTeam.autoBid,
+                                    enabled: botEnabled,
+                                    onTap: botEnabled ? () => _setAutoBid(botOn ? null : 'WIN') : null,
+                                    onLongPress: botEnabled ? _openAutoBidSheet : null,
+                                  ),
+                          ),
+                        ),
                       ],
                     );
                   },
@@ -2078,12 +2083,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: const Border(top: BorderSide(color: _border)),
+                border: Border(top: BorderSide(color: _gold.withOpacity(0.6), width: 1.8)),
                 boxShadow: [
                   BoxShadow(
-                    color: _navyDark.withOpacity(0.08),
-                    blurRadius: 18,
-                    offset: const Offset(0, -4),
+                    color: _navyDark.withOpacity(0.12),
+                    blurRadius: 22,
+                    offset: const Offset(0, -5),
                   ),
                 ],
               ),
@@ -2392,34 +2397,35 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           ),
         ),
         const SizedBox(height: 7),
-        // Winning Bot (owner account only) + Auctioneer Voice Switch
+        // Auctioneer Voice Switch
         Align(
           alignment: Alignment.centerRight,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_canUseAutoBid && _myTeam != null) ...[
-                _buildAutoBidPill(),
-                const SizedBox(width: 6),
-              ],
-              _buildTtsVoicePill(),
-            ],
-          ),
+          child: _buildTtsVoicePill(),
         ),
         const SizedBox(height: 8),
 
         // Full-Width Current Bid & Highest Bidder Bar (with Team Logo!)
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 15),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [_navyDark, _navy]),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF081129), Color(0xFF132C74), Color(0xFF081129)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _gold.withOpacity(0.6), width: 1.3),
             boxShadow: [
               BoxShadow(
-                color: _navyDark.withOpacity(0.16),
+                color: _navyDark.withOpacity(0.26),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+              BoxShadow(
+                color: _gold.withOpacity(0.14),
                 blurRadius: 12,
-                offset: const Offset(0, 4),
+                offset: Offset.zero,
               ),
             ],
           ),
@@ -3824,8 +3830,25 @@ class _BottomNavItem extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
           decoration: BoxDecoration(
-            color: active ? const Color(0xFF0E2666) : Colors.transparent,
+            gradient: active
+                ? const LinearGradient(
+                    colors: [Color(0xFF0E2666), Color(0xFF1D3FA0)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            color: active ? null : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
+            border: active ? Border.all(color: const Color(0xFFF5B700).withOpacity(0.55)) : null,
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: const Color(0xFF0E2666).withOpacity(0.32),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
+                : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -3927,11 +3950,18 @@ class _StripKpi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        gradient: const LinearGradient(
+          colors: [Colors.white, Color(0xFFF1F5FB)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: const Color(0xFFDCE4F2)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0F0A1638), blurRadius: 6, offset: Offset(0, 2)),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -4084,6 +4114,152 @@ class _TactilePassButtonState extends State<_TactilePassButton> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Right-hand mirror of [_TactilePassButton]: the Winning Bot toggle.
+/// Tap = instant WIN on/off, long-press = WIN / SMART mode sheet.
+class _TactileAutoBidButton extends StatefulWidget {
+  final String? mode; // null (off) | 'WIN' | 'SMART'
+  final bool enabled;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  const _TactileAutoBidButton({
+    required this.mode,
+    required this.enabled,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  @override
+  State<_TactileAutoBidButton> createState() => _TactileAutoBidButtonState();
+}
+
+class _TactileAutoBidButtonState extends State<_TactileAutoBidButton> with SingleTickerProviderStateMixin {
+  bool _pressed = false;
+  late final AnimationController _pulseCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+    if (widget.mode != null) _pulseCtrl.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TactileAutoBidButton old) {
+    super.didUpdateWidget(old);
+    final on = widget.mode != null;
+    if (on && !_pulseCtrl.isAnimating) {
+      _pulseCtrl.repeat(reverse: true);
+    } else if (!on && _pulseCtrl.isAnimating) {
+      _pulseCtrl.stop();
+      _pulseCtrl.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseCtrl.dispose();
+    super.dispose();
+  }
+
+  void _setPressed(bool v) {
+    if (_pressed != v && mounted) setState(() => _pressed = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.mode != null;
+    final isWin = widget.mode == 'WIN';
+    final active = widget.enabled && widget.onTap != null;
+
+    final accent = !on ? const Color(0xFF64748B) : (isWin ? const Color(0xFFF5B700) : const Color(0xFF38BDF8));
+    final iconBg = !on ? const Color(0xFFE2E8F0) : (isWin ? const Color(0xFFFFF4D6) : const Color(0xFFE0F2FE));
+    final iconColor = !on ? const Color(0xFF94A3B8) : (isWin ? const Color(0xFFB45309) : const Color(0xFF0369A1));
+    final label = !on ? 'AUTO BID' : (isWin ? 'AUTO: WIN' : 'AUTO: SMART');
+    final bg = !on
+        ? (active ? const Color(0xFFF8FAFC) : const Color(0xFFF1F5F9))
+        : (isWin ? const Color(0xFFFFFBEB) : const Color(0xFFEFF6FF));
+
+    return GestureDetector(
+      onTapDown: active ? (_) => _setPressed(true) : null,
+      onTapUp: active
+          ? (_) {
+              _setPressed(false);
+              HapticFeedback.mediumImpact();
+              widget.onTap?.call();
+            }
+          : null,
+      onTapCancel: () => _setPressed(false),
+      onLongPress: active ? widget.onLongPress : null,
+      child: AnimatedScale(
+        scale: _pressed ? 0.94 : 1.0,
+        duration: Duration(milliseconds: _pressed ? 80 : 160),
+        curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+        child: AnimatedBuilder(
+          animation: _pulseCtrl,
+          builder: (context, _) {
+            final t = on ? _pulseCtrl.value : 0.0;
+            return Container(
+              height: 68,
+              constraints: const BoxConstraints(minWidth: 74),
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: on ? accent.withOpacity(0.9) : const Color(0xFFE2E8F0),
+                  width: on ? 1.8 : 1.4,
+                ),
+                boxShadow: on
+                    ? [
+                        BoxShadow(
+                          color: accent.withOpacity(0.26 + 0.24 * t),
+                          blurRadius: 12 + 12 * t,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : (active && !_pressed
+                        ? const [
+                            BoxShadow(color: Color(0x140A1638), blurRadius: 12, offset: Offset(0, 4)),
+                            BoxShadow(color: Color(0xFFE2E8F0), blurRadius: 0, offset: Offset(0, 2.5)),
+                          ]
+                        : null),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+                    child: Icon(Icons.smart_toy_rounded, size: 15, color: iconColor),
+                  ),
+                  const SizedBox(height: 3.5),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.35,
+                        color: on
+                            ? iconColor
+                            : (active ? const Color(0xFF334155) : const Color(0xFF94A3B8)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
