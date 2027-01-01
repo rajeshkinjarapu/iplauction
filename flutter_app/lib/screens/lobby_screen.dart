@@ -43,15 +43,27 @@ class _LobbyScreenState extends State<LobbyScreen> {
       if (!mounted) return;
       setState(() => _room = snap);
 
-      // Show the Telugu Winning Rules page once, right after this player claims a team
-      final hasMyTeam = snap.teams.any((t) => t.ownerClientId == AppConfig.clientId);
-      if (hasMyTeam && !_rulesShown && snap.status == 'LOBBY') {
+      // Show the mode-specific Telugu buying guide once, right after this player claims a team
+      final myTeam = snap.teams.cast<AuctionTeam?>().firstWhere(
+            (t) => t?.ownerClientId == AppConfig.clientId,
+            orElse: () => null,
+          );
+      if (myTeam != null && !_rulesShown && snap.status == 'LOBBY') {
         _rulesShown = true;
+        final retainedCount = myTeam.players.where((p) => p.isRetained).length;
+        final remainingPurse = myTeam.purse;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const WinningRulesScreen()),
+            MaterialPageRoute(
+              builder: (_) => WinningRulesScreen(
+                mode: snap.mode,
+                rules: snap.rules,
+                remainingPurse: remainingPurse,
+                retainedCount: retainedCount,
+              ),
+            ),
           );
         });
       }

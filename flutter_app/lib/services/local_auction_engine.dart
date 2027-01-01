@@ -494,7 +494,8 @@ class LocalAuctionEngine {
 
   void passLot() {
     if (status != 'LIVE' || currentPlayer == null) return;
-    finalize(forcedUnsold: currentHighestTeamId == null);
+    // Let eligible AI bots fairly compete; shows SOLD + team & price if bought, or UNSOLD if none want the player.
+    sellNowWithBotCompetition();
   }
 
   void finishAuctionFast() {
