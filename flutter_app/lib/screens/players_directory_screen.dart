@@ -437,7 +437,9 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
-                          value: _sortBy,
+                          value: const {'PRICE_DESC', 'PRICE_ASC', 'NAME_ASC', 'MATCHES_DESC'}.contains(_sortBy)
+                              ? _sortBy
+                              : 'PRICE_DESC',
                           icon: const Icon(Icons.sort_rounded, size: 17, color: _navy),
                           style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _ink),
                           onChanged: (v) {
