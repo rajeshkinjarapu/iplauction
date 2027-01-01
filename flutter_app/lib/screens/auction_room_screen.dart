@@ -878,6 +878,188 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
+  /// Winning Bot is an online-only feature, allowlisted to the owner account.
+  bool get _canUseAutoBid => !widget.isSolo && AppConfig.canUseAutoBid;
+
+  Future<void> _setAutoBid(String? mode) async {
+    final r = _room;
+    final team = _myTeam;
+    if (r == null || team == null) return;
+    HapticFeedback.selectionClick();
+    setState(() => team.autoBid = mode);
+    _socket?.setAutoBid(r.code, team.id, mode, onDone: (err) {
+      if (!mounted) return;
+      if (err != null) {
+        _showMsg(err);
+        setState(() {});
+      }
+    });
+  }
+
+  Future<void> _openAutoBidSheet() async {
+    final team = _myTeam;
+    if (team == null) return;
+    final current = team.autoBid;
+
+    Widget option({
+      required String value,
+      required String title,
+      required String subtitle,
+      required IconData icon,
+      required Color accent,
+    }) {
+      final selected = current == value;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () async {
+            Navigator.pop(context);
+            await _setAutoBid(value.isEmpty ? null : value);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: selected ? accent.withOpacity(0.10) : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: selected ? accent : _border, width: selected ? 1.6 : 1),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: selected ? accent : _muted),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: selected ? accent : _ink,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(subtitle, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: _muted)),
+                    ],
+                  ),
+                ),
+                if (selected) Icon(Icons.check_circle_rounded, size: 18, color: accent),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: SafeArea(
+          bottom: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(999)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Row(
+                  children: [
+                    Icon(Icons.smart_toy_rounded, size: 22, color: Color(0xFF0A1638)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Winning Bot',
+                        style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: _ink),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Your team (${team.code}) bids automatically the moment a rival bids — you stay in the room and watch it win.',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _muted, height: 1.35),
+                ),
+                const SizedBox(height: 14),
+                option(
+                  value: 'WIN',
+                  title: 'WIN MODE',
+                  subtitle: 'Always outbids rivals up to the legal limit — highest chance to win the player.',
+                  icon: Icons.emoji_events_rounded,
+                  accent: const Color(0xFFF5B700),
+                ),
+                option(
+                  value: 'SMART',
+                  title: 'SMART MODE',
+                  subtitle: 'Bids only for genuine squad upgrades and protects your purse for the ranking.',
+                  icon: Icons.auto_awesome_rounded,
+                  accent: const Color(0xFF0EA5E9),
+                ),
+                option(
+                  value: '',
+                  title: 'OFF',
+                  subtitle: 'Manual bidding only.',
+                  icon: Icons.pan_tool_alt_rounded,
+                  accent: const Color(0xFF64748B),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAutoBidPill() {
+    final mode = _myTeam?.autoBid;
+    final on = mode != null;
+    final isWin = mode == 'WIN';
+    final accent = !on ? const Color(0xFF64748B) : (isWin ? const Color(0xFFB45309) : const Color(0xFF0369A1));
+    return GestureDetector(
+      onTap: _openAutoBidSheet,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+        decoration: BoxDecoration(
+          color: !on
+              ? const Color(0xFFF1F5F9)
+              : (isWin ? const Color(0xFFFFFBEB) : const Color(0xFFEFF6FF)),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: on ? accent.withOpacity(0.55) : _border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.smart_toy_rounded, size: 13.5, color: accent),
+            const SizedBox(width: 3),
+            Text(
+              !on ? 'BOT OFF' : (isWin ? 'BOT WIN' : 'BOT SMART'),
+              style: TextStyle(
+                fontSize: 8.8,
+                fontWeight: FontWeight.w900,
+                color: accent,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildChatLiveVoiceCard(AuctionRoomSnapshot r) {
     final joined = _agoraVoice.joined;
     final joining = _agoraVoice.joining;
@@ -2210,8 +2392,20 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           ),
         ),
         const SizedBox(height: 7),
-        // Auctioneer Voice Switch
-        Align(alignment: Alignment.centerRight, child: _buildTtsVoicePill()),
+        // Winning Bot (owner account only) + Auctioneer Voice Switch
+        Align(
+          alignment: Alignment.centerRight,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_canUseAutoBid && _myTeam != null) ...[
+                _buildAutoBidPill(),
+                const SizedBox(width: 6),
+              ],
+              _buildTtsVoicePill(),
+            ],
+          ),
+        ),
         const SizedBox(height: 8),
 
         // Full-Width Current Bid & Highest Bidder Bar (with Team Logo!)

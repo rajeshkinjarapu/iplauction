@@ -45,6 +45,13 @@ class AppConfig {
     return digits == '9502924437' || (digits.length == 12 && digits.endsWith('9502924437'));
   }
 
+  /// Winning Bot (auto-bid) is restricted to the same allowlisted account.
+  static bool get canUseAutoBid {
+    if (isAdmin) return true;
+    final digits = userMobile.replaceAll(RegExp(r'\D'), '');
+    return digits == '9502924437' || (digits.length == 12 && digits.endsWith('9502924437'));
+  }
+
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('ca_server_url');

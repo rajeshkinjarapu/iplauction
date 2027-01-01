@@ -862,6 +862,27 @@ class SocketService {
     );
   }
 
+  /// Winning Bot toggle. [mode] is 'WIN', 'SMART' or null (OFF).
+  void setAutoBid(String code, String teamId, String? mode, {void Function(String? err)? onDone}) {
+    final sock = _socket;
+    if (sock == null || !sock.connected) {
+      sock?.connect();
+      onDone?.call('Reconnecting to server... please tap again.');
+      return;
+    }
+    sock.emitWithAck(
+      'room:auto_bid',
+      {'code': code, 'teamId': teamId, 'mode': mode},
+      ack: (res) {
+        if (res is Map && res['ok'] != true) {
+          onDone?.call(res['reason']?.toString() ?? res['message']?.toString() ?? 'Could not update bot');
+        } else {
+          onDone?.call(null);
+        }
+      },
+    );
+  }
+
   void hostAction(String code, String event) {
     _socket?.emit(event, {'code': code});
   }

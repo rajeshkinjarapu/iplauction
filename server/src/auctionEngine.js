@@ -8,6 +8,7 @@ const {
   CUSTOM_TOURNAMENT_TEAMS,
 } = require('./data/iplPreset');
 const store = require('./store');
+const bidBrain = require('./bidBrain');
 
 // Active timers per room code (in-memory, never persisted)
 const roomTimers = new Map();
@@ -656,11 +657,7 @@ function clearTimers(code) {
     clearTimeout(t);
     roomTimers.delete(code);
   }
-  const b = botTimers.get(code);
-  if (b) {
-    clearTimeout(b);
-    botTimers.delete(code);
-  }
+  clearBotTimer(code);
 }
 
 function pushSystemChat(room, text) {
@@ -674,9 +671,63 @@ function pushSystemChat(room, text) {
   if (room.chat.length > 80) room.chat = room.chat.slice(-80);
 }
 
-function scheduleBotBid(_room, _emit) {
-  // Bots are permanently disabled for online rooms — real members only.
-  return;
+function clearBotTimer(code) {
+  const b = botTimers.get(code);
+  if (b) {
+    clearTimeout(b);
+    botTimers.delete(code);
+  }
+}
+
+/**
+ * Winning Bot (auto-bid) — server-side.
+ *
+ * Any team with `autoBid` = 'WIN' | 'SMART' bids automatically for its owner.
+ *   WIN   → bids the legal maximum, so the owner always wins the lot.
+ *   SMART → bids only when the player is a genuine squad upgrade.
+ *
+ * Called after every bid, resume and new player, so the bot keeps reacting to rivals.
+ */
+function scheduleBotBid(room, emit) {
+  if (!room) return;
+  clearBotTimer(room.code);
+  if (room.status !== 'LIVE' || !room.currentPlayer) return;
+
+  const autoTeams = (room.teams || []).filter(
+    (t) => t && t.autoBid && t.ownerClientId && t.id !== room.currentHighestTeamId
+  );
+  if (autoTeams.length === 0) return;
+
+  const nextBid = getNextBidAmount(room);
+  if (!nextBid) return;
+
+  // Pick the auto-bid team with the highest legal ceiling for this lot.
+  let best = null;
+  for (const team of autoTeams) {
+    if (!canTeamBid(room, team.id, nextBid).ok) continue;
+    const mode = String(team.autoBid).toUpperCase() === 'WIN' ? 'WIN' : 'SMART';
+    const ceiling = bidBrain.computeMaxBid(room, team, mode);
+    if (ceiling <= 0 || nextBid > ceiling) continue;
+    if (!best || ceiling > best.ceiling) best = { teamId: team.id, ceiling, mode };
+  }
+  if (!best) return;
+
+  const lotKey = `${room.currentPlayer.id}:${room.currentBid}:${room.currentHighestTeamId || 'none'}`;
+  const delayMs = 1200 + Math.floor(Math.random() * 1200);
+
+  const timer = setTimeout(() => {
+    botTimers.delete(room.code);
+    const liveRoom = store.getRoom(room.code);
+    if (!liveRoom || liveRoom.status !== 'LIVE' || !liveRoom.currentPlayer) return;
+    // Lot moved on (new player / new bid) — the fresh schedule handles it instead.
+    const liveKey = `${liveRoom.currentPlayer.id}:${liveRoom.currentBid}:${liveRoom.currentHighestTeamId || 'none'}`;
+    if (liveKey !== lotKey) return;
+    const team = liveRoom.teams.find((t) => t.id === best.teamId);
+    if (!team) return;
+    placeBid(liveRoom.code, team.id, team.ownerName || 'Auto Bid', emit);
+  }, delayMs);
+
+  botTimers.set(room.code, timer);
 }
 
 function scheduleCountdownEnd(room, emit) {
