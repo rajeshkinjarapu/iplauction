@@ -1036,61 +1036,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
-  Widget _buildFloatingVoicePill(AuctionRoomSnapshot r) {
-    final muted = _agoraVoice.muted;
-    final speaking = _agoraVoice.isSomeoneSpeaking;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () => _onHeaderVoiceTap(r),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: muted
-                ? const Color(0xFFDC2626)
-                : (speaking ? const Color(0xFF10B981) : _navyDark),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: muted ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7),
-              width: speaking ? 1.8 : 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: (speaking ? _emerald : _navyDark).withOpacity(0.32),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_agoraVoice.joining)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: _gold),
-                )
-              else
-                Icon(
-                  muted ? Icons.mic_off_rounded : Icons.headset_mic_rounded,
-                  size: 16,
-                  color: Colors.white,
-                ),
-              const SizedBox(width: 6),
-              Text(
-                _agoraVoice.joining ? 'JOINING' : '${_agoraVoice.participantCount} LIVE',
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _onHeaderVoiceTap(AuctionRoomSnapshot r) async {
     if (!_agoraVoice.joined) {
       if (_agoraVoice.joining) return;
@@ -1456,16 +1401,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
           ),
         ),
-        floatingActionButton: (!widget.isSolo &&
-                r.liveVoiceEnabled &&
-                r.status != 'COMPLETED' &&
-                (_agoraVoice.joined || _agoraVoice.joining) &&
-                _navIndex != 4)
-            ? Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _buildFloatingVoicePill(r),
-              )
-            : null,
         body: Column(
           children: [
             // Premium Franchise Purse & Progress Strip (Shown on BIDS & SQUAD; hidden on Pool/Teams/Chat for true full-page view!)
