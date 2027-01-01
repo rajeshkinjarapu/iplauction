@@ -846,7 +846,7 @@ class LocalAuctionEngine {
       soldCount: sold.length,
       unsoldCount: unsold.length,
       upcomingCount: pending.length,
-      upcomingPlayers: pending,
+      upcomingPlayers: [...pending]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
       soldPlayers: sold,
       unsoldPlayers: unsold,
       topBuys: topBuys.take(5).toList(),

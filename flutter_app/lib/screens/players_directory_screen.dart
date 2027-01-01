@@ -127,8 +127,12 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
           final cmp = bm.compareTo(am);
           return cmp != 0 ? cmp : b.basePrice.compareTo(a.basePrice);
         case 'RATING_DESC':
-          final cmp = b.rating.compareTo(a.rating);
-          return cmp != 0 ? cmp : b.basePrice.compareTo(a.basePrice);
+          if (AppConfig.isAdmin) {
+            final cmp = b.rating.compareTo(a.rating);
+            return cmp != 0 ? cmp : b.basePrice.compareTo(a.basePrice);
+          }
+          final cmp = b.basePrice.compareTo(a.basePrice);
+          return cmp != 0 ? cmp : a.name.compareTo(b.name);
         case 'PRICE_DESC':
         default:
           final cmp = b.basePrice.compareTo(a.basePrice);
@@ -143,7 +147,7 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
     final roleBg = _roleBg(p.role);
     final s = p.stats ?? const {};
     final statRows = <(String, String)>[
-      ('Points / Rating', '★ ${p.rating} / 100'),
+      if (AppConfig.isAdmin) ('Points / Rating', '★ ${p.rating} / 100'),
       ('Base Price', _formatLakhs(p.basePrice)),
       ('Country', p.overseas ? '${p.country} (Overseas)' : '${p.country} (Indian)'),
       ('Auction Set', p.set),
@@ -447,12 +451,12 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                           onChanged: (v) {
                             if (v != null) setState(() => _sortBy = v);
                           },
-                          items: const [
-                            DropdownMenuItem(value: 'RATING_DESC', child: Text('Points High')),
-                            DropdownMenuItem(value: 'PRICE_DESC', child: Text('Price High')),
-                            DropdownMenuItem(value: 'PRICE_ASC', child: Text('Price Low')),
-                            DropdownMenuItem(value: 'NAME_ASC', child: Text('Name A-Z')),
-                            DropdownMenuItem(value: 'MATCHES_DESC', child: Text('Matches')),
+                          items: [
+                            if (AppConfig.isAdmin) const DropdownMenuItem(value: 'RATING_DESC', child: Text('Points High')),
+                            const DropdownMenuItem(value: 'PRICE_DESC', child: Text('Price High')),
+                            const DropdownMenuItem(value: 'PRICE_ASC', child: Text('Price Low')),
+                            const DropdownMenuItem(value: 'NAME_ASC', child: Text('Name A-Z')),
+                            const DropdownMenuItem(value: 'MATCHES_DESC', child: Text('Matches')),
                           ],
                         ),
                       ),
@@ -559,6 +563,7 @@ class _PlayersDirectoryScreenState extends State<PlayersDirectoryScreen> {
                               height: 92,
                               radius: 15,
                             ),
+                            if (AppConfig.isAdmin)
                             Positioned(
                               bottom: -6,
                               child: Container(

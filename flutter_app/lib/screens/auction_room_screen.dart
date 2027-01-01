@@ -1429,30 +1429,13 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               child: myTeam != null
                   ? Row(
                       children: [
-                        // Team Logo + Code Pill
+                        // Team Logo only
                         TeamLogoBadge(
                           code: myTeam.code,
                           hexColor: myTeam.color,
                           textHexColor: myTeam.textColor,
                           size: 38,
                           roundedCard: true,
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AuctionFormatters.hexToColor(myTeam.color),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            myTeam.code,
-                            style: TextStyle(
-                              color: AuctionFormatters.hexToColor(myTeam.textColor, fallback: Colors.white),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
                         ),
                         const SizedBox(width: 8),
                         // Balanced KPI Mini Tiles
@@ -2308,7 +2291,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         ? r.soldPlayers
         : _poolFilter == 'UNSOLD'
             ? r.unsoldPlayers
-            : r.upcomingPlayers;
+            : ([...r.upcomingPlayers]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())));
     final q = _poolQuery.trim().toLowerCase();
     final filtered = q.isEmpty
         ? source

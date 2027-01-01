@@ -294,7 +294,9 @@ function computeEvaluations(room) {
 function getRoomSnapshot(room) {
   const soldPlayers = room.players.filter((p) => p.status === 'SOLD');
   const unsoldPlayers = room.players.filter((p) => p.status === 'UNSOLD');
-  const upcomingPlayers = room.players.filter((p) => p.status === 'PENDING');
+  const upcomingPlayers = room.players
+    .filter((p) => p.status === 'PENDING')
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
   const topBuys = [...soldPlayers]
     .sort((a, b) => (b.soldPrice || 0) - (a.soldPrice || 0))
     .slice(0, 5);
