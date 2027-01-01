@@ -686,15 +686,24 @@ function clearBotTimer(code) {
  *   WIN   → bids the legal maximum, so the owner always wins the lot.
  *   SMART → bids only when the player is a genuine squad upgrade.
  *
- * Called after every bid, resume and new player, so the bot keeps reacting to rivals.
+ * The bot only joins a lot its owner has already bid on (see bidHistory), so it
+ * never opens the bidding on its own and never sweeps the pool at base price.
+ * From there it keeps reacting to every rival bid until it wins the player.
  */
 function scheduleBotBid(room, emit) {
   if (!room) return;
   clearBotTimer(room.code);
   if (room.status !== 'LIVE' || !room.currentPlayer) return;
 
+  // bidHistory is reset per lot, so this is "my owner already bid on THIS player"
+  const engagedTeamIds = new Set((room.bidHistory || []).map((b) => b.teamId));
   const autoTeams = (room.teams || []).filter(
-    (t) => t && t.autoBid && t.ownerClientId && t.id !== room.currentHighestTeamId
+    (t) =>
+      t &&
+      t.autoBid &&
+      t.ownerClientId &&
+      engagedTeamIds.has(t.id) &&
+      t.id !== room.currentHighestTeamId
   );
   if (autoTeams.length === 0) return;
 

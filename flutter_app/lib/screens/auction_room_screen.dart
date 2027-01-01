@@ -991,7 +991,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Your team (${team.code}) bids automatically the moment a rival bids — you stay in the room and watch it win.',
+                  'Tap BID once on a player you want — the bot then takes over for ${team.code} and keeps outbidding every rival until you win. It never opens a bid on its own.',
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _muted, height: 1.35),
                 ),
                 const SizedBox(height: 14),
