@@ -1762,6 +1762,17 @@ app.get('/api/rooms', (_req, res) => {
   res.json({ ok: true, rooms: list });
 });
 
+const LIVE_VOICE_ALLOWED_MOBILES = new Set(['9502924437']);
+
+function canEnableLiveVoice(user) {
+  if (!user) return false;
+  const rec = user.uid ? store.getUserById(user.uid) : null;
+  const role = rec?.role || user.role;
+  if (role === 'ADMIN') return true;
+  const mobile = auth.normalizeMobile(rec?.mobile || user.mobile);
+  return Boolean(mobile && LIVE_VOICE_ALLOWED_MOBILES.has(mobile));
+}
+
 function canManageRoom(room, user) {
   if (!room || !user) return false;
   return user.role === 'ADMIN' || (room.hostClientId && room.hostClientId === user.uid);
@@ -1808,8 +1819,10 @@ app.post('/api/rooms', auth.requireAuth, (req, res) => {
     const room = engine.createRoom(payload);
     room.entryFee = roomEntryFee;
     room.isFreeRoom = roomEntryFee === 0;
-    // Admin-only gate: Agora Live Voice is strictly enabled ONLY for Admin-created rooms
-    room.liveVoiceEnabled = isAdminUser && req.body?.liveVoiceEnabled !== false;
+    // Live Voice gate: enabled for Admin and allowlisted mobile IDs (e.g. 9502924437)
+    const allowVoiceHost = canEnableLiveVoice(req.user);
+    room.liveVoiceEnabled = allowVoiceHost && req.body?.liveVoiceEnabled !== false;
+    room.liveVoiceOptOut = allowVoiceHost && req.body?.liveVoiceEnabled === false;
     room.chargedUsers = [];
     if (!isAdminUser && roomEntryFee > 0) {
       const debit = store.adjustUserCoins(req.user.uid, -roomEntryFee, {
@@ -2006,9 +2019,17 @@ io.on('connection', (socket) => {
       disconnectGraceTimers.delete(presenceKey);
     }
 
+    let roomDirty = false;
     if (!room.hostClientId && socket.data.user?.uid) {
       room.hostClientId = socket.data.user.uid;
       room.hostName = socket.data.user.name || room.hostName;
+      roomDirty = true;
+    }
+    if (!room.liveVoiceEnabled && !room.liveVoiceOptOut && canEnableLiveVoice(socket.data.user)) {
+      room.liveVoiceEnabled = true;
+      roomDirty = true;
+    }
+    if (roomDirty) {
       store.setRoom(room);
     }
 
@@ -2363,11 +2384,16 @@ app.get('/api/voice/agora-token', auth.requireAuth, (req, res) => {
   if (!room) {
     return res.status(404).json({ ok: false, message: 'Room not found.' });
   }
+  if (!room.liveVoiceEnabled && !room.liveVoiceOptOut && canEnableLiveVoice(req.user)) {
+    room.liveVoiceEnabled = true;
+    store.setRoom(room);
+    emitRoom(room);
+  }
   if (!room.liveVoiceEnabled) {
     return res.status(403).json({
       ok: false,
       code: 'LIVE_VOICE_DISABLED',
-      message: 'Live Voice Call is enabled only for Admin-hosted rooms.',
+      message: 'Live Voice Call is enabled only for Admin or authorized rooms.',
     });
   }
 

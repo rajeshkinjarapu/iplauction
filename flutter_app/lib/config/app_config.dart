@@ -31,6 +31,11 @@ class AppConfig {
 
   static bool get isLoggedIn => authToken.isNotEmpty && userId.isNotEmpty && userRole.isNotEmpty;
   static bool get isAdmin => userRole == 'ADMIN';
+  static bool get canUseLiveVoice {
+    if (isAdmin) return true;
+    final digits = userMobile.replaceAll(RegExp(r'\D'), '');
+    return digits == '9502924437' || (digits.length == 12 && digits.endsWith('9502924437'));
+  }
 
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
