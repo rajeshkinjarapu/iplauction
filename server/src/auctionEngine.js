@@ -683,12 +683,13 @@ function clearBotTimer(code) {
  * Winning Bot (auto-bid) — server-side.
  *
  * Any team with `autoBid` = 'WIN' | 'SMART' bids automatically for its owner.
- *   WIN   → bids the legal maximum, so the owner always wins the lot.
+ *   WIN   → hunts the pool's elite players on its own and outbids every rival up
+ *           to the legal maximum, so the owner wins the player.
  *   SMART → bids only when the player is a genuine squad upgrade.
  *
- * The bot only joins a lot its owner has already bid on (see bidHistory), so it
- * never opens the bidding on its own and never sweeps the pool at base price.
- * From there it keeps reacting to every rival bid until it wins the player.
+ * WIN mode opens a bid by itself, but only on elite-tier players (so it never
+ * sweeps the whole pool at base price). A player the owner bid on manually is
+ * always defended by the bot in both modes.
  */
 function scheduleBotBid(room, emit) {
   if (!room) return;
@@ -696,15 +697,14 @@ function scheduleBotBid(room, emit) {
   if (room.status !== 'LIVE' || !room.currentPlayer) return;
 
   // bidHistory is reset per lot, so this is "my owner already bid on THIS player"
-  const engagedTeamIds = new Set((room.bidHistory || []).map((b) => b.teamId));
-  const autoTeams = (room.teams || []).filter(
-    (t) =>
-      t &&
-      t.autoBid &&
-      t.ownerClientId &&
-      engagedTeamIds.has(t.id) &&
-      t.id !== room.currentHighestTeamId
-  );
+  const ownerBidTeamIds = new Set((room.bidHistory || []).map((b) => b.teamId));
+  const autoTeams = (room.teams || []).filter((t) => {
+    if (!t || !t.autoBid || !t.ownerClientId) return false;
+    if (t.id === room.currentHighestTeamId) return false;
+    const mode = String(t.autoBid).toUpperCase() === 'WIN' ? 'WIN' : 'SMART';
+    if (mode === 'SMART') return true; // the smart ceiling filters non-upgrades
+    return ownerBidTeamIds.has(t.id) || bidBrain.isEliteTarget(room, room.currentPlayer);
+  });
   if (autoTeams.length === 0) return;
 
   const nextBid = getNextBidAmount(room);

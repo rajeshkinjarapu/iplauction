@@ -991,14 +991,14 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Tap BID once on a player you want — the bot then takes over for ${team.code} and keeps outbidding every rival until you win. It never opens a bid on its own.',
+                  'Switch it ON once — the bot then bids for ${team.code} on its own: it hunts the pool\'s best players and outbids every rival until you win. It never needs a manual tap.',
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _muted, height: 1.35),
                 ),
                 const SizedBox(height: 14),
                 option(
                   value: 'WIN',
                   title: 'WIN MODE',
-                  subtitle: 'Always outbids rivals up to the legal limit — highest chance to win the player.',
+                  subtitle: 'Opens the bid on the best players by itself and outbids everyone up to the legal limit. Uses your purse — your minimum-squad budget is always protected.',
                   icon: Icons.emoji_events_rounded,
                   accent: const Color(0xFFF5B700),
                 ),

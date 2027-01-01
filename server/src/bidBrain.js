@@ -196,6 +196,25 @@ function computeWinMaxBid(room, team) {
   return Math.floor(ceiling);
 }
 
+/** Share of the pool treated as the "elite tier" that WIN mode actively hunts. */
+const ELITE_TIER_FRACTION = 0.2;
+
+function getEliteCutoff(room) {
+  const players = Array.isArray(room?.players) ? room.players : [];
+  if (players.length === 0) return Infinity;
+  const scores = players.map((p) => computePlayerStatScore(p)).sort((a, b) => b - a);
+  const idx = Math.max(0, Math.min(scores.length - 1, Math.floor(scores.length * ELITE_TIER_FRACTION)));
+  return scores[idx];
+}
+
+/** True when this player belongs to the pool's elite tier (best players). */
+function isEliteTarget(room, player) {
+  if (!player) return false;
+  const players = Array.isArray(room?.players) ? room.players : [];
+  if (players.length <= 5) return true;
+  return computePlayerStatScore(player) >= getEliteCutoff(room);
+}
+
 /** Single entry point used by the in-room auto-bid engine. */
 function computeMaxBid(room, team, mode) {
   return String(mode).toUpperCase() === 'WIN'
@@ -212,5 +231,7 @@ module.exports = {
   canLegallyBid,
   computeSmartMaxBid,
   computeWinMaxBid,
+  getEliteCutoff,
+  isEliteTarget,
   computeMaxBid,
 };
