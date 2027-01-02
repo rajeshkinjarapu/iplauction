@@ -1848,6 +1848,10 @@ app.get('/api/rooms', (_req, res) => {
       let winnerTeamCode = null;
       let winnerScore = null;
       let winnerPrize = 0;
+      let winnerUserId = null;
+      let winnerAvatarVersion = 0;
+      let winnerTeamColor = null;
+      let winnerTeamTextColor = null;
 
       if (r.status === 'COMPLETED') {
         const evals = engine.computeEvaluations(r);
@@ -1858,6 +1862,7 @@ app.get('/api/rooms', (_req, res) => {
           winnerTeamCode = champ.teamCode || matchEval?.code || null;
           winnerScore = matchEval ? Number(matchEval.overallScore) : null;
           winnerPrize = Number(champ.coins) || 0;
+          winnerUserId = champ.userId || null;
         } else {
           const top =
             evals.find((e) => e.qualified && e.playerCount > 0 && e.ownerName && e.ownerName !== 'Unclaimed') ||
@@ -1869,6 +1874,18 @@ app.get('/api/rooms', (_req, res) => {
             winnerTeamCode = top.code || null;
             winnerScore = Number(top.overallScore);
           }
+        }
+        if (winnerTeamCode) {
+          const winTeam = Array.isArray(r.teams) ? r.teams.find((t) => t && t.code === winnerTeamCode) : null;
+          if (winTeam) {
+            winnerTeamColor = winTeam.color || null;
+            winnerTeamTextColor = winTeam.textColor || null;
+            if (!winnerUserId && winTeam.ownerClientId) winnerUserId = winTeam.ownerClientId;
+          }
+        }
+        if (winnerUserId) {
+          const winUser = store.getUserById(winnerUserId);
+          if (winUser) winnerAvatarVersion = Number(winUser.avatarVersion) || 0;
         }
       }
 
@@ -1893,6 +1910,10 @@ app.get('/api/rooms', (_req, res) => {
         winnerTeamCode,
         winnerScore,
         winnerPrize,
+        winnerUserId,
+        winnerAvatarVersion,
+        winnerTeamColor,
+        winnerTeamTextColor,
       };
     });
   res.json({ ok: true, rooms: list });

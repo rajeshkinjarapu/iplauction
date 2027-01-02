@@ -691,6 +691,10 @@ class PublicRoomSummary {
   final String? winnerTeamCode;
   final int? winnerScore;
   final int winnerPrize;
+  final String? winnerUserId;
+  final int winnerAvatarVersion;
+  final String? winnerTeamColor;
+  final String? winnerTeamTextColor;
 
   const PublicRoomSummary({
     required this.code,
@@ -710,6 +714,10 @@ class PublicRoomSummary {
     this.winnerTeamCode,
     this.winnerScore,
     this.winnerPrize = 0,
+    this.winnerUserId,
+    this.winnerAvatarVersion = 0,
+    this.winnerTeamColor,
+    this.winnerTeamTextColor,
   });
 
   factory PublicRoomSummary.fromJson(Map<String, dynamic> j) => PublicRoomSummary(
@@ -732,5 +740,9 @@ class PublicRoomSummary {
         winnerTeamCode: j['winnerTeamCode']?.toString(),
         winnerScore: (j['winnerScore'] as num?)?.toInt(),
         winnerPrize: (j['winnerPrize'] as num?)?.toInt() ?? 0,
+        winnerUserId: j['winnerUserId']?.toString(),
+        winnerAvatarVersion: (j['winnerAvatarVersion'] as num?)?.toInt() ?? 0,
+        winnerTeamColor: j['winnerTeamColor']?.toString(),
+        winnerTeamTextColor: j['winnerTeamTextColor']?.toString(),
       );
 }
