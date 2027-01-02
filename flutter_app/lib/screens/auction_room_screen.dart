@@ -14,6 +14,7 @@ import '../services/socket_service.dart';
 import '../services/sound_service.dart';
 import '../services/voice_chat_service.dart';
 import '../services/voice_service.dart';
+import '../services/winning_tracker.dart';
 import '../utils/formatters.dart';
 import '../widgets/team_logo_badge.dart';
 import 'results_screen.dart';
@@ -74,6 +75,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   bool _sendingVoice = false;
   late TabController _tabCtrl;
   int _navIndex = 2; // Center tab = Bids!
+  int _squadSubTab = 0; // 0 = Squad Grid, 1 = Winning Rules Checklist
   String? _expandedTeamId;
   bool _openedWinner = false;
   bool _deletingRoom = false;
@@ -4344,190 +4346,822 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
-  Widget _buildMySquadTab(AuctionRoomSnapshot r, AuctionTeam? myTeam) {
-    if (myTeam == null || myTeam.players.isEmpty) {
-      return const _EmptyTabState(
-        icon: Icons.workspace_premium_rounded,
-        title: 'Your squad is empty',
-        subtitle: 'Place winning bids in Bids tab to build your dream XI!',
-      );
-    }
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 9,
-        childAspectRatio: 0.65,
+  Widget _buildMiniPlayerAvatar(AuctionPlayer p, {double size = 24}) {
+    final rc = AuctionFormatters.roleColor(p.role);
+    final photoUrl = (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
+        ? p.photoUrl!.trim()
+        : AppConfig.playerPhotoUrl(p.name);
+    final parts = p.name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    final init = parts.isEmpty
+        ? '?'
+        : parts.length == 1
+            ? parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase()
+            : (parts.first[0] + parts.last[0]).toUpperCase();
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF0F1D44),
+        border: Border.all(color: rc.withOpacity(0.85), width: 1.3),
       ),
-      itemCount: myTeam.players.length,
-      itemBuilder: (_, idx) {
-              final p = myTeam.players[idx];
-              final rc = AuctionFormatters.roleColor(p.role);
-              final photoUrl = (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
-                  ? p.photoUrl!.trim()
-                  : AppConfig.playerPhotoUrl(p.name);
-              final parts = p.name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-              final initials = parts.isEmpty
-                  ? '?'
-                  : parts.length == 1
-                      ? parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase()
-                      : (parts.first[0] + parts.last[0]).toUpperCase();
+      clipBehavior: Clip.antiAlias,
+      child: Image.network(
+        photoUrl,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (_, __, ___) => Center(
+          child: Text(
+            init,
+            style: TextStyle(fontSize: size * 0.34, fontWeight: FontWeight.w900, color: Colors.white),
+          ),
+        ),
+      ),
+    );
+  }
 
-              return Container(
-                decoration: BoxDecoration(
-                  color: _navyDark,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: p.isRetained ? _gold.withOpacity(0.8) : const Color(0xFF1E3A8A).withOpacity(0.45),
-                    width: p.isRetained ? 1.5 : 1.0,
+  Widget _buildRuleGroupCard(String title, IconData icon, Color accent, List<WinningRuleItem> items) {
+    final doneCount = items.where((i) => i.done).length;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
+        boxShadow: [
+          BoxShadow(
+            color: _navyDark.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              border: Border(bottom: BorderSide(color: const Color(0xFFE2E8F0))),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: accent.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _navyDark.withOpacity(0.14),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  child: Icon(icon, size: 14, color: accent),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Container(
-                            color: const Color(0xFF0F1D44),
-                            child: Image.network(
-                              photoUrl,
-                              fit: BoxFit.cover,
-                              alignment: Alignment.topCenter,
-                              loadingBuilder: (context, child, progress) {
-                                if (progress == null) return child;
-                                return Center(
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: _navyDark,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: doneCount == items.length ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: doneCount == items.length
+                          ? const Color(0xFF10B981).withOpacity(0.45)
+                          : const Color(0xFFF59E0B).withOpacity(0.45),
+                    ),
+                  ),
+                  child: Text(
+                    '$doneCount/${items.length}',
+                    style: TextStyle(
+                      fontSize: 9.2,
+                      fontWeight: FontWeight.w900,
+                      color: doneCount == items.length ? const Color(0xFF059669) : const Color(0xFFB45309),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            Builder(
+              builder: (_) {
+                final item = items[i];
+                final isDone = item.done;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Tick Mark (Done) or Pending Clock (Not bought yet)
+                      Container(
+                        width: 26,
+                        height: 26,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isDone ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                          border: Border.all(
+                            color: isDone ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Icon(
+                          isDone ? Icons.check_rounded : Icons.hourglass_bottom_rounded,
+                          size: 15,
+                          color: isDone ? const Color(0xFF059669) : const Color(0xFFD97706),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
                                   child: Text(
-                                    initials,
-                                    style: AppFonts.display(size: 20, color: Colors.white54, tabular: false),
+                                    item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w900,
+                                      color: isDone ? _ink : const Color(0xFF475569),
+                                    ),
                                   ),
-                                );
-                              },
-                              errorBuilder: (_, __, ___) => Center(
-                                child: Text(
-                                  initials,
-                                  style: AppFonts.display(size: 20, color: Colors.white70, tabular: false),
                                 ),
-                              ),
-                            ),
-                          ),
-                          // Subtle bottom gradient fade into nameplate
-                          const Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: 22,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [Colors.transparent, _navyDark],
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${item.current}/${item.target}',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    color: isDone ? const Color(0xFF059669) : const Color(0xFFD97706),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ),
-                          // Top-left Role Badge
-                          Positioned(
-                            top: 5,
-                            left: 5,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: rc.withOpacity(0.92),
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                              child: Text(
-                                p.role,
-                                style: const TextStyle(
-                                  fontSize: 7.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                  letterSpacing: 0.3,
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Top-right Retained / Overseas Badges
-                          if (p.isRetained || p.overseas)
-                            Positioned(
-                              top: 5,
-                              right: 5,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
+                            const SizedBox(height: 2.5),
+                            if (item.matchedPlayers.isNotEmpty)
+                              Row(
                                 children: [
-                                  if (p.isRetained)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-                                      decoration: BoxDecoration(
-                                        color: _gold,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: const Text(
-                                        'R',
-                                        style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w900, color: _navyDark),
+                                  SizedBox(
+                                    height: 20,
+                                    width: item.matchedPlayers.take(3).length * 14.0 + 8,
+                                    child: Stack(
+                                      children: [
+                                        for (var k = 0; k < item.matchedPlayers.take(3).length; k++)
+                                          Positioned(
+                                            left: k * 14.0,
+                                            child: _buildMiniPlayerAvatar(item.matchedPlayers[k], size: 20),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      item.matchedPlayers.map((p) => p.name.split(' ').last).take(3).join(', ') +
+                                          (item.matchedPlayers.length > 3 ? ' +${item.matchedPlayers.length - 3}' : ''),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 9.8,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF334155),
                                       ),
                                     ),
-                                  if (p.isRetained && p.overseas) const SizedBox(width: 2.5),
-                                  if (p.overseas)
-                                    Container(
-                                      padding: const EdgeInsets.all(2.5),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFBE123C),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: const Icon(Icons.flight_takeoff_rounded, size: 8.5, color: Colors.white),
+                                  ),
+                                ],
+                              )
+                            else
+                              Text(
+                                item.hint,
+                                style: TextStyle(
+                                  fontSize: 9.8,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDone ? const Color(0xFF059669) : const Color(0xFFB45309),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: isDone ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isDone
+                                ? const Color(0xFF10B981).withOpacity(0.45)
+                                : const Color(0xFFCBD5E1),
+                          ),
+                        ),
+                        child: Text(
+                          item.bonusLabel,
+                          style: TextStyle(
+                            fontSize: 9.2,
+                            fontWeight: FontWeight.w900,
+                            color: isDone ? const Color(0xFF047857) : _muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMySquadTab(AuctionRoomSnapshot r, AuctionTeam? myTeam) {
+    final report = WinningTracker.evaluate(r, myTeam);
+    final impactByPlayer = <String, PlayerPointsImpact>{
+      for (final imp in report.playerImpacts) imp.player.id: imp,
+    };
+
+    return Column(
+      children: [
+        // Clean 2-Segment Toggle: Squad Grid | Winning Rules Checklist
+        Container(
+          margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          padding: const EdgeInsets.all(3.5),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: _navyDark.withOpacity(0.05),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(11),
+                  onTap: () => setState(() => _squadSubTab = 0),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      gradient: _squadSubTab == 0
+                          ? const LinearGradient(colors: [_navyDark, _navy])
+                          : null,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.grid_view_rounded,
+                          size: 14,
+                          color: _squadSubTab == 0 ? _gold : _muted,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Squad (${myTeam?.players.length ?? 0})',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w900,
+                            color: _squadSubTab == 0 ? Colors.white : _muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(11),
+                  onTap: () => setState(() => _squadSubTab = 1),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      gradient: _squadSubTab == 1
+                          ? const LinearGradient(colors: [_navyDark, _navy])
+                          : null,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.fact_check_rounded,
+                          size: 14,
+                          color: _squadSubTab == 1 ? _gold : _muted,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Rules (${report.completedCount}/${report.totalCount})',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w900,
+                            color: _squadSubTab == 1 ? Colors.white : _muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        Expanded(
+          child: _squadSubTab == 1
+              ? ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 24),
+                  children: [
+                    // Live Overall Score & Pillar Progress Card
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF06102A), _navyDark, Color(0xFF16368C)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: _gold.withOpacity(0.55), width: 1.2),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 52,
+                                height: 52,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: _gold.withOpacity(0.16),
+                                  border: Border.all(color: _gold, width: 2.5),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      '${report.overallScore}',
+                                      style: AppFonts.display(size: 17, color: _gold),
                                     ),
+                                    const Text(
+                                      'PTS',
+                                      style: TextStyle(fontSize: 6.5, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Text(
+                                          'WINNING CHECKLIST',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w900,
+                                            color: Color(0xFFFDE68A),
+                                            letterSpacing: 0.9,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                          decoration: BoxDecoration(
+                                            color: _gold,
+                                            borderRadius: BorderRadius.circular(5),
+                                          ),
+                                          child: Text(
+                                            'GRADE ${report.grade}',
+                                            style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900, color: _navyDark),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${report.completedCount} of ${report.totalCount} Rules Complete  •  ${report.totalCount - report.completedCount} Pending',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: LinearProgressIndicator(
+                                        value: report.totalCount > 0 ? report.completedCount / report.totalCount : 0,
+                                        minHeight: 5.5,
+                                        backgroundColor: Colors.white.withOpacity(0.14),
+                                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF34D399)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              for (final p in [
+                                ('STATS', '${report.statsScore}', const Color(0xFF93C5FD)),
+                                ('BALANCE', '${report.balanceScore}', const Color(0xFF6EE7B7)),
+                                ('VALUE', '${report.valueScore}', const Color(0xFFFDE68A)),
+                                ('CHEM', '${report.chemistryScore}', const Color(0xFFD8B4FE)),
+                              ])
+                                Expanded(
+                                  child: Container(
+                                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                                    padding: const EdgeInsets.symmetric(vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.08),
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Text(p.$2, style: AppFonts.display(size: 13.5, color: p.$3)),
+                                        Text(p.$1, style: const TextStyle(fontSize: 7.2, fontWeight: FontWeight.w800, color: Color(0xFFCBD5E1))),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // 3 Grouped Checklist Cards
+                    _buildRuleGroupCard('ROLE REQUIREMENTS (35% BAL)', Icons.groups_rounded, const Color(0xFF2563EB), report.byCategory('ROLES')),
+                    _buildRuleGroupCard('SPECIALIST TRAITS (35% BAL)', Icons.auto_awesome_rounded, const Color(0xFFD97706), report.byCategory('SPECIALISTS')),
+                    _buildRuleGroupCard('CHEMISTRY & LEADERSHIP (10%)', Icons.shield_rounded, const Color(0xFF7C3AED), report.byCategory('CHEMISTRY')),
+
+                    // Player-by-Player Points Impact Card
+                    if (report.playerImpacts.isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _navyDark.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFF8FAFC),
+                                border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(Icons.trending_up_rounded, size: 15, color: Color(0xFF059669)),
+                                  SizedBox(width: 7),
+                                  Text(
+                                    'PLAYER POINTS IMPACT',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: _navyDark,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                        ],
+                            for (var i = 0; i < report.playerImpacts.length; i++) ...[
+                              if (i > 0) const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                              Builder(
+                                builder: (_) {
+                                  final imp = report.playerImpacts[i];
+                                  final p = imp.player;
+                                  final ptsText = imp.marginalDelta > 0
+                                      ? '+${imp.marginalDelta} PTS'
+                                      : '+${imp.soloContribution} PTS';
+                                  return Padding(
+                                    padding: const EdgeInsets.fromLTRB(11, 8, 11, 8),
+                                    child: Row(
+                                      children: [
+                                        _buildMiniPlayerAvatar(p, size: 34),
+                                        const SizedBox(width: 9),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                p.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ink),
+                                              ),
+                                              const SizedBox(height: 2.5),
+                                              Wrap(
+                                                spacing: 4,
+                                                runSpacing: 3,
+                                                children: [
+                                                  for (final tag in imp.unlockedTags)
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(0xFFEEF2FF),
+                                                        borderRadius: BorderRadius.circular(5),
+                                                      ),
+                                                      child: Text(
+                                                        tag,
+                                                        style: const TextStyle(
+                                                          fontSize: 8.0,
+                                                          fontWeight: FontWeight.w800,
+                                                          color: _navy,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(0xFFFFFBEB),
+                                                      borderRadius: BorderRadius.circular(5),
+                                                    ),
+                                                    child: Text(
+                                                      'VAL ${imp.valueScore}',
+                                                      style: const TextStyle(
+                                                        fontSize: 8.0,
+                                                        fontWeight: FontWeight.w900,
+                                                        color: Color(0xFFB45309),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: imp.marginalDelta > 0
+                                                  ? const [Color(0xFF059669), Color(0xFF047857)]
+                                                  : const [Color(0xFF334155), Color(0xFF1E293B)],
+                                            ),
+                                            borderRadius: BorderRadius.circular(9),
+                                          ),
+                                          child: Text(
+                                            ptsText,
+                                            style: AppFonts.display(size: 10.5, color: Colors.white),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                    // Compact Name & Price Footer
-                    Container(
-                      color: _navyDark,
-                      padding: const EdgeInsets.fromLTRB(5, 3, 5, 5),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            p.name,
-                            maxLines: 2,
-                            softWrap: true,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 9.2,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.12,
-                            ),
-                          ),
-                          const SizedBox(height: 1.5),
-                          Text(
-                            AuctionFormatters.formatMoney(p.soldPrice ?? p.retentionPrice ?? 0, r.rules.currencyMode),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppFonts.display(size: 10.8, color: _gold),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
-                ),
-              );
-            },
-          );
+                )
+              : (myTeam == null || myTeam.players.isEmpty)
+                  ? const _EmptyTabState(
+                      icon: Icons.workspace_premium_rounded,
+                      title: 'Your squad is empty',
+                      subtitle: 'Place winning bids in Bids tab to build your dream XI!',
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 8,
+                        mainAxisSpacing: 9,
+                        childAspectRatio: 0.63,
+                      ),
+                      itemCount: myTeam.players.length,
+                      itemBuilder: (_, idx) {
+                        final p = myTeam.players[idx];
+                        final imp = impactByPlayer[p.id];
+                        final rc = AuctionFormatters.roleColor(p.role);
+                        final photoUrl = (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
+                            ? p.photoUrl!.trim()
+                            : AppConfig.playerPhotoUrl(p.name);
+                        final parts = p.name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+                        final initials = parts.isEmpty
+                            ? '?'
+                            : parts.length == 1
+                                ? parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase()
+                                : (parts.first[0] + parts.last[0]).toUpperCase();
+                        final ptsBadge = imp != null
+                            ? '+${imp.marginalDelta > 0 ? imp.marginalDelta : imp.soloContribution}'
+                            : null;
+
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: _navyDark,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: p.isRetained ? _gold.withOpacity(0.8) : const Color(0xFF1E3A8A).withOpacity(0.45),
+                              width: p.isRetained ? 1.5 : 1.0,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _navyDark.withOpacity(0.14),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Container(
+                                      color: const Color(0xFF0F1D44),
+                                      child: Image.network(
+                                        photoUrl,
+                                        fit: BoxFit.cover,
+                                        alignment: Alignment.topCenter,
+                                        loadingBuilder: (context, child, progress) {
+                                          if (progress == null) return child;
+                                          return Center(
+                                            child: Text(
+                                              initials,
+                                              style: AppFonts.display(size: 20, color: Colors.white54, tabular: false),
+                                            ),
+                                          );
+                                        },
+                                        errorBuilder: (_, __, ___) => Center(
+                                          child: Text(
+                                            initials,
+                                            style: AppFonts.display(size: 20, color: Colors.white70, tabular: false),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      bottom: 0,
+                                      height: 22,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [Colors.transparent, _navyDark],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      top: 5,
+                                      left: 5,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                        decoration: BoxDecoration(
+                                          color: rc.withOpacity(0.92),
+                                          borderRadius: BorderRadius.circular(5),
+                                        ),
+                                        child: Text(
+                                          p.role,
+                                          style: const TextStyle(
+                                            fontSize: 7.5,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white,
+                                            letterSpacing: 0.3,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    if (p.isRetained || p.overseas)
+                                      Positioned(
+                                        top: 5,
+                                        right: 5,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (p.isRetained)
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                                                decoration: BoxDecoration(
+                                                  color: _gold,
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
+                                                child: const Text(
+                                                  'R',
+                                                  style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w900, color: _navyDark),
+                                                ),
+                                              ),
+                                            if (p.isRetained && p.overseas) const SizedBox(width: 2.5),
+                                            if (p.overseas)
+                                              Container(
+                                                padding: const EdgeInsets.all(2.5),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFFBE123C),
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
+                                                child: const Icon(Icons.flight_takeoff_rounded, size: 8.5, color: Colors.white),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                color: _navyDark,
+                                padding: const EdgeInsets.fromLTRB(4, 3, 4, 5),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      p.name,
+                                      maxLines: 2,
+                                      softWrap: true,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 9.2,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                        height: 1.12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2.5),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            AuctionFormatters.formatMoney(p.soldPrice ?? p.retentionPrice ?? 0, r.rules.currencyMode),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppFonts.display(size: 10.2, color: _gold),
+                                          ),
+                                        ),
+                                        if (ptsBadge != null) ...[
+                                          const SizedBox(width: 4),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF059669).withOpacity(0.28),
+                                              borderRadius: BorderRadius.circular(4),
+                                              border: Border.all(color: const Color(0xFF34D399).withOpacity(0.55), width: 0.7),
+                                            ),
+                                            child: Text(
+                                              ptsBadge,
+                                              style: const TextStyle(
+                                                fontSize: 7.4,
+                                                fontWeight: FontWeight.w900,
+                                                color: Color(0xFF6EE7B7),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+        ),
+      ],
+    );
   }
 
   Widget _buildChatTab(AuctionRoomSnapshot r) {
