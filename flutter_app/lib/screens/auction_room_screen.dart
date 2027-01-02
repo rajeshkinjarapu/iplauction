@@ -1380,7 +1380,9 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
       ),
       child: Scaffold(
         backgroundColor: _bgCanvas,
-        appBar: PreferredSize(
+        appBar: _navIndex == 3
+            ? null
+            : PreferredSize(
           preferredSize: const Size.fromHeight(78),
           child: Container(
             decoration: BoxDecoration(
@@ -1489,95 +1491,264 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ),
           ),
         ),
-        body: Column(
-          children: [
-            // Franchise Purse & Progress Strip (Shown ONLY on SQUAD tab — zero clutter on live BIDS!)
-            if (_navIndex == 3)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: myTeam != null
-                      ? AuctionFormatters.hexToColor(myTeam.color).withOpacity(0.28)
-                      : _border,
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: (myTeam != null ? AuctionFormatters.hexToColor(myTeam.color) : _navyDark).withOpacity(0.08),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
+        body: SafeArea(
+          top: _navIndex == 3,
+          bottom: false,
+          child: Column(
+            children: [
+              // UNIFIED PREMIUM HERO SUMMARY CARD (Shown ONLY on My Squad — no AppBar needed!)
+              if (_navIndex == 3)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF06102A), _navyDark, Color(0xFF16368C)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: _gold.withOpacity(0.55), width: 1.3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _navyDark.withOpacity(0.24),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: myTeam != null
-                  ? Row(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18.7),
+                    child: Stack(
                       children: [
-                        // Team Logo only
-                        TeamLogoBadge(
-                          code: myTeam.code,
-                          hexColor: myTeam.color,
-                          textHexColor: myTeam.textColor,
-                          size: 38,
-                          roundedCard: true,
-                        ),
-                        const SizedBox(width: 8),
-                        // Balanced KPI Mini Tiles
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Expanded(child: _StripKpi(label: 'SQUAD', value: '${myTeam.players.length}/${r.rules.maxSquad}')),
-                              const SizedBox(width: 5),
-                              Expanded(child: _StripKpi(label: 'OS', value: '${myTeam.overseasCount}/${r.rules.maxOverseas}')),
-                              const SizedBox(width: 5),
-                              Expanded(child: _StripKpi(label: 'SOLD', value: '${r.soldCount}/${r.totalCount}')),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Highlighted Gold Purse Tile
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+                        // Gold crown hairline
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: Container(
+                            height: 2.5,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Colors.transparent, Color(0xFFFDE047), _gold, Color(0xFFFDE047), Colors.transparent],
+                              ),
                             ),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.55)),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              const Text(
-                                'PURSE',
-                                style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900, color: Color(0xFFB45309), letterSpacing: 0.7),
-                              ),
-                              Text(
-                                AuctionFormatters.formatMoney(myTeam.purse, r.rules.currencyMode),
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFF78350F)),
-                              ),
-                            ],
                           ),
                         ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(child: _StripKpi(label: 'SOLD', value: '${r.soldCount}/${r.totalCount}')),
-                        const SizedBox(width: 6),
-                        Expanded(child: _StripKpi(label: 'ROUND', value: '${r.round}')),
-                        const SizedBox(width: 6),
-                        Expanded(child: _StripKpi(label: 'STATUS', value: r.status)),
+                        // Ambient franchise-colored glow orb
+                        if (myTeam != null)
+                          Positioned(
+                            top: -36,
+                            left: -24,
+                            child: Container(
+                              width: 110,
+                              height: 110,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    AuctionFormatters.hexToColor(myTeam.color).withOpacity(0.32),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
+                          child: myTeam != null
+                              ? Builder(
+                                  builder: (_) {
+                                    int roleCount(String role) => myTeam.players.where((p) => p.role == role).length;
+                                    final stats = <(String, String, Color)>[
+                                      ('SQUAD', '${myTeam.players.length}/${r.rules.maxSquad}', const Color(0xFF6EE7B7)),
+                                      ('OS', '${myTeam.overseasCount}/${r.rules.maxOverseas}', const Color(0xFFFDA4AF)),
+                                      ('BAT', '${roleCount('BAT')}', const Color(0xFF93C5FD)),
+                                      ('BOWL', '${roleCount('BOWL')}', const Color(0xFF6EE7B7)),
+                                      ('AR', '${roleCount('AR')}', const Color(0xFFFDE68A)),
+                                      ('WK', '${roleCount('WK')}', const Color(0xFFD8B4FE)),
+                                    ];
+                                    return Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        // Top Row: Logo + MY SQUAD / Team + Sold Pill | Gold Purse Box
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.all(2),
+                                              decoration: BoxDecoration(
+                                                borderRadius: BorderRadius.circular(13),
+                                                border: Border.all(color: _gold.withOpacity(0.55)),
+                                              ),
+                                              child: TeamLogoBadge(
+                                                code: myTeam.code,
+                                                hexColor: myTeam.color,
+                                                textHexColor: myTeam.textColor,
+                                                size: 38,
+                                                roundedCard: true,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Text(
+                                                    'MY SQUAD',
+                                                    style: TextStyle(
+                                                      fontSize: 8.5,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: Color(0xFFFDE68A),
+                                                      letterSpacing: 1.0,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 1),
+                                                  Row(
+                                                    children: [
+                                                      Flexible(
+                                                        child: Text(
+                                                          myTeam.code,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: AppFonts.display(size: 18, color: Colors.white, tabular: false),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 7),
+                                                      Container(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.white.withOpacity(0.10),
+                                                          borderRadius: BorderRadius.circular(999),
+                                                          border: Border.all(color: Colors.white.withOpacity(0.18)),
+                                                        ),
+                                                        child: Text(
+                                                          'SOLD ${r.soldCount}/${r.totalCount}',
+                                                          style: const TextStyle(
+                                                            fontSize: 8.2,
+                                                            fontWeight: FontWeight.w800,
+                                                            color: Color(0xFFE2E8F0),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                                              decoration: BoxDecoration(
+                                                gradient: const LinearGradient(
+                                                  colors: [Color(0xFFFDE68A), Color(0xFFF5B700)],
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                ),
+                                                borderRadius: BorderRadius.circular(12),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: _gold.withOpacity(0.28),
+                                                    blurRadius: 8,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment: CrossAxisAlignment.end,
+                                                children: [
+                                                  const Text(
+                                                    'PURSE LEFT',
+                                                    style: TextStyle(
+                                                      fontSize: 7.2,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: Color(0xFF78350F),
+                                                      letterSpacing: 0.7,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    AuctionFormatters.formatMoney(myTeam.purse, r.rules.currencyMode),
+                                                    style: AppFonts.display(size: 14, color: _navyDark),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withOpacity(0.07),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: Colors.white.withOpacity(0.10)),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              for (var i = 0; i < stats.length; i++) ...[
+                                                if (i == 2)
+                                                  Container(
+                                                    width: 1,
+                                                    height: 24,
+                                                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                                                    color: _gold.withOpacity(0.35),
+                                                  )
+                                                else if (i > 0)
+                                                  Container(
+                                                    width: 1,
+                                                    height: 20,
+                                                    color: Colors.white.withOpacity(0.10),
+                                                  ),
+                                                Expanded(
+                                                  child: Column(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Text(
+                                                          stats[i].$2,
+                                                          style: AppFonts.display(size: i < 2 ? 13 : 14, color: stats[i].$3),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 1),
+                                                      FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Text(
+                                                          stats[i].$1,
+                                                          style: const TextStyle(
+                                                            fontSize: 7.4,
+                                                            fontWeight: FontWeight.w800,
+                                                            color: Color(0xFFCBD5E1),
+                                                            letterSpacing: 0.45,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                )
+                              : Row(
+                                  children: [
+                                    Expanded(child: _StripKpi(label: 'SOLD', value: '${r.soldCount}/${r.totalCount}')),
+                                    const SizedBox(width: 6),
+                                    Expanded(child: _StripKpi(label: 'ROUND', value: '${r.round}')),
+                                    const SizedBox(width: 6),
+                                    Expanded(child: _StripKpi(label: 'STATUS', value: r.status)),
+                                  ],
+                                ),
+                        ),
                       ],
                     ),
-            ),
+                  ),
+                ),
 
             // FULL-PAGE LIVE STAGE + BID BAR + HOST BAR (Shown ONLY on Center BIDS tab!)
             if (_navIndex != 2 && r.status == 'LIVE' && r.currentPlayer != null)
@@ -1631,15 +1802,28 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
 
-            // FULL-PAGE ZERO-SCROLL LIVE STADIUM BIDS TAB (Every element fits cleanly with ZERO scroll!)
+            // FULL-PAGE ZERO-SCROLL LIVE STADIUM BIDS TAB (Adapts perfectly to small & large screens!)
             if (_navIndex == 2)
               Expanded(
-                child: Column(
-                  children: [
-                    // 1. Unified Dark Royal Stadium Spotlight Card
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.fromLTRB(12, 6, 12, 7),
+                child: LayoutBuilder(
+                  builder: (context, bidsBox) {
+                    final availH = bidsBox.maxHeight;
+                    final compact = availH < 560;
+                    final ultraCompact = availH < 470;
+                    final bidBtnSize = availH >= 610
+                        ? 116.0
+                        : (availH * 0.19).clamp(74.0, 114.0);
+                    final cardMarginV = ultraCompact ? 4.0 : (compact ? 5.0 : 6.0);
+                    final cardPadV = ultraCompact ? 7.0 : (compact ? 8.0 : 10.0);
+                    final bidBarBottomPad = ultraCompact ? 4.0 : (compact ? 6.0 : 9.0);
+                    final insightBottomPad = ultraCompact ? 4.0 : (compact ? 6.0 : 7.0);
+
+                    return Column(
+                      children: [
+                        // 1. Unified Dark Royal Stadium Spotlight Card
+                        Expanded(
+                          child: Container(
+                            margin: EdgeInsets.fromLTRB(12, cardMarginV, 12, cardMarginV + 1),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
                             colors: [Color(0xFF050D26), _navy, Color(0xFF1740A6)],
@@ -1710,7 +1894,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                 ),
                               ),
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                                padding: EdgeInsets.fromLTRB(12, cardPadV, 12, cardPadV),
                                 child: r.status == 'COMPLETED'
                                     ? _buildCompletedStage(r)
                                     : r.currentPlayer == null
@@ -1720,7 +1904,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                                               style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFCBD5E1)),
                                             ),
                                           )
-                                        : _buildLivePlayerStage(r, secs, timerColor, hiTeam),
+                                        : _buildLivePlayerStage(r, secs, timerColor, hiTeam, compact: compact),
                               ),
 
                   // SOLD / UNSOLD Stamp Overlay
@@ -1808,7 +1992,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 r.status != 'COMPLETED' &&
                 r.currentPlayer != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                padding: EdgeInsets.fromLTRB(12, 0, 12, insightBottomPad),
                 child: _ProBidInsightBar(
                   player: r.currentPlayer!,
                   currentBid: r.currentHighestTeamId != null ? r.currentBid : r.currentPlayer!.basePrice,
@@ -1818,10 +2002,10 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
 
-            // 3. FIXED TACTILE BID & PASS ACTION BAR (Always 100% visible — NEVER clipped!)
+            // 3. FIXED TACTILE BID & PASS ACTION BAR (Always 100% visible — scales on small screens!)
             if (myTeam != null && r.status != 'COMPLETED')
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+                padding: EdgeInsets.fromLTRB(12, 1, 12, bidBarBottomPad),
                 child: Builder(
                   builder: (_) {
                     final canBid = r.status == 'LIVE' && !iAmHighest;
@@ -1846,21 +2030,31 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         Expanded(
                           child: Align(
                             alignment: Alignment.centerLeft,
-                            child: _TactilePassButton(
-                              label: passLabel,
-                              enabled: canBid,
-                              onTap: canBid ? _passLot : null,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: _TactilePassButton(
+                                label: passLabel,
+                                enabled: canBid,
+                                onTap: canBid ? _passLot : null,
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        _TactileBidButton(
-                          enabled: canBid,
-                          isLeading: iAmHighest,
-                          topLabel: iAmHighest ? 'YOU LEAD THIS BID' : (r.status == 'PAUSED' ? 'AUCTION PAUSED' : 'TAP TO BID'),
-                          amountText: displayAmt,
-                          badgeText: badgeLabel,
-                          onTap: canBid ? _bid : null,
+                        SizedBox(
+                          width: bidBtnSize,
+                          height: bidBtnSize,
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: _TactileBidButton(
+                              enabled: canBid,
+                              isLeading: iAmHighest,
+                              topLabel: iAmHighest ? 'YOU LEAD THIS BID' : (r.status == 'PAUSED' ? 'AUCTION PAUSED' : 'TAP TO BID'),
+                              amountText: displayAmt,
+                              badgeText: badgeLabel,
+                              onTap: canBid ? _bid : null,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 8),
                         const Expanded(child: SizedBox.shrink()),
@@ -2018,7 +2212,9 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
                     ],
-                  ),
+                  );
+                  },
+                ),
                 ), // End Bids-only Zero-Scroll Live Stage + Fixed Bid Bar + Host Bar
 
             if (_navIndex != 2) ...[
@@ -2114,6 +2310,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
             ), // End Bottom Nav
           ],
         ),
+        ), // End body SafeArea
       ),
     ),
     ); // End PopScope
@@ -2167,21 +2364,29 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
-  Widget _buildLivePlayerStage(AuctionRoomSnapshot r, int secs, Color timerColor, AuctionTeam? hiTeam) {
+  Widget _buildLivePlayerStage(
+    AuctionRoomSnapshot r,
+    int secs,
+    Color timerColor,
+    AuctionTeam? hiTeam, {
+    bool compact = false,
+  }) {
     final p = r.currentPlayer!;
     final roleCol = AuctionFormatters.roleColor(p.role);
     final recentBids = r.bidHistory.take(2).toList();
+    final leaderColor = hiTeam != null ? AuctionFormatters.hexToColor(hiTeam.color) : _gold;
+    final gap = compact ? 6.0 : 8.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Top Spotlight Split: LEFT = Player Portrait | RIGHT = Origin + Timer + Name + Role + Traits + Base
+        // Top Spotlight Split: LEFT = Player Portrait | RIGHT = Origin + Timer + Full Name + Role + Traits + Base
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final maxH = constraints.maxHeight;
-              final avatarH = maxH.isFinite ? maxH.clamp(112.0, 210.0) : 184.0;
-              final avatarW = (avatarH * (130 / 180)).clamp(84.0, 150.0);
+              final avatarH = maxH.isFinite ? maxH.clamp(88.0, 210.0) : 184.0;
+              final avatarW = (avatarH * (130 / 180)).clamp(66.0, 150.0);
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -2275,13 +2480,12 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                             ),
                             const SizedBox(height: 10),
 
-                            // Bold White Player Name (Single clean headline!)
+                            // Bold White Full Player Name (NEVER truncated!)
                             Text(
                               p.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                              softWrap: true,
                               style: AppFonts.display(
-                                size: 22,
+                                size: 21.5,
                                 color: Colors.white,
                                 letterSpacing: 0.2,
                                 tabular: false,
@@ -2374,13 +2578,13 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
 
         // Career T20 Stats Glass Box (Matches, Runs, SR, Wickets, Econ)
         if (p.stats != null && p.stats!.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: gap),
           _buildPlayerStatsBox(p),
         ],
 
         // Subtle Latest Bids Ticker (Only shown when bids exist!)
         if (recentBids.isNotEmpty) ...[
-          const SizedBox(height: 7),
+          SizedBox(height: compact ? 5.0 : 7.0),
           Row(
             children: recentBids.map((b) {
               final isTop = b.id == recentBids.first.id;
@@ -2427,77 +2631,232 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
           ),
         ],
 
-        const SizedBox(height: 8),
+        SizedBox(height: gap),
 
-        // Bottom Attached Broadcast Current Bid Strip (Inside the same Spotlight Card!)
+        // LUXURY BROADCAST CURRENT BID SCOREBUG (Double-bezel gold + team glow!)
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.28),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _gold.withOpacity(0.55), width: 1.2),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'CURRENT BID',
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: Color(0xFFCBD5E1),
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.9,
-                    ),
-                  ),
-                  Text(
-                    AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode),
-                    style: AppFonts.display(size: 28, color: _gold, letterSpacing: 0.2),
-                  ),
-                ],
+            gradient: const LinearGradient(
+              colors: [Color(0xFF060E24), Color(0xFF132961), Color(0xFF091433)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _gold.withOpacity(0.85), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: _gold.withOpacity(0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'LEADING',
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: Color(0xFFCBD5E1),
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.9,
+              BoxShadow(
+                color: Colors.black.withOpacity(0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16.5),
+            child: Stack(
+              children: [
+                // Top metallic gold shimmer hairline
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    height: 2,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Colors.transparent, Color(0xFFFDE047), _gold, Color(0xFFFDE047), Colors.transparent],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                ),
+                // Team-colored ambient glow behind leader on the right
+                Positioned(
+                  right: -24,
+                  top: -28,
+                  bottom: -28,
+                  child: Container(
+                    width: 130,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          leaderColor.withOpacity(hiTeam != null ? 0.34 : 0.14),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    vertical: compact ? 8 : 11,
+                    horizontal: 14,
+                  ),
+                  child: Row(
                     children: [
-                      if (hiTeam != null) ...[
-                        TeamLogoBadge(
-                          code: hiTeam.code,
-                          hexColor: hiTeam.color,
-                          textHexColor: hiTeam.textColor,
-                          size: 26,
-                          roundedCard: true,
+                      // Left: Live Dot + Eyebrow + Glowing Gold Bid Amount
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6.5,
+                                  height: 6.5,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: r.status == 'LIVE' ? const Color(0xFF34D399) : _gold,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: (r.status == 'LIVE' ? const Color(0xFF34D399) : _gold).withOpacity(0.75),
+                                        blurRadius: 6,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 5.5),
+                                const Text(
+                                  'CURRENT BID',
+                                  style: TextStyle(
+                                    fontSize: 8.6,
+                                    color: Color(0xFFFDE68A),
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.0,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 1),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode),
+                                style: AppFonts.display(
+                                  size: compact ? 25 : 30,
+                                  color: const Color(0xFFFDE047),
+                                  letterSpacing: 0.3,
+                                ).copyWith(
+                                  shadows: [
+                                    Shadow(
+                                      color: _gold.withOpacity(0.45),
+                                      blurRadius: 12,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 7),
-                      ],
-                      Text(
-                        hiTeam != null ? hiTeam.code : 'OPENING',
-                        style: AppFonts.display(
-                          size: 19,
-                          color: hiTeam != null ? const Color(0xFF6EE7B7) : Colors.white70,
-                          letterSpacing: 0.5,
+                      ),
+                      // Vertical gold hairline divider
+                      Container(
+                        width: 1,
+                        height: compact ? 36 : 44,
+                        margin: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              _gold.withOpacity(0.55),
+                              Colors.transparent,
+                            ],
+                          ),
                         ),
+                      ),
+                      // Right: Leading Franchise Badge & Code
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'LEADING',
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              color: Color(0xFFCBD5E1),
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          if (hiTeam != null)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: _gold.withOpacity(0.7), width: 1.2),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: leaderColor.withOpacity(0.4),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
+                                  ),
+                                  child: TeamLogoBadge(
+                                    code: hiTeam.code,
+                                    hexColor: hiTeam.color,
+                                    textHexColor: hiTeam.textColor,
+                                    size: compact ? 24 : 28,
+                                    roundedCard: true,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  hiTeam.code,
+                                  style: AppFonts.display(
+                                    size: compact ? 18 : 21,
+                                    color: const Color(0xFF6EE7B7),
+                                    letterSpacing: 0.6,
+                                  ).copyWith(
+                                    shadows: [
+                                      Shadow(
+                                        color: const Color(0xFF10B981).withOpacity(0.45),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: Colors.white.withOpacity(0.22)),
+                              ),
+                              child: const Text(
+                                'OPENING',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.9,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -3401,56 +3760,16 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         subtitle: 'Place winning bids in Bids tab to build your dream XI!',
       );
     }
-    int countRole(String role) => myTeam.players.where((p) => p.role == role).length;
-    return Column(
-      children: [
-        // Franchise Role Breakdown Summary Strip
-        Container(
-          margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [_navyDark, _navy]),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              for (final item in [
-                ('BAT', countRole('BAT')),
-                ('BOWL', countRole('BOWL')),
-                ('AR', countRole('AR')),
-                ('WK', countRole('WK')),
-              ])
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(item.$1, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFCBD5E1), letterSpacing: 0.6)),
-                      Text('${item.$2}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _gold)),
-                    ],
-                  ),
-                ),
-              Container(width: 1, height: 26, color: Colors.white24),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text('TOTAL', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFCBD5E1))),
-                  Text('${myTeam.players.length}/${r.rules.maxSquad}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF6EE7B7))),
-                ],
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 9,
-              childAspectRatio: 0.72,
-            ),
-            itemCount: myTeam.players.length,
-            itemBuilder: (_, idx) {
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 9,
+        childAspectRatio: 0.65,
+      ),
+      itemCount: myTeam.players.length,
+      itemBuilder: (_, idx) {
               final p = myTeam.players[idx];
               final rc = AuctionFormatters.roleColor(p.role);
               final photoUrl = (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
@@ -3592,14 +3911,14 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         children: [
                           Text(
                             p.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                            softWrap: true,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 9.8,
+                              fontSize: 9.2,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
-                              height: 1.15,
+                              height: 1.12,
                             ),
                           ),
                           const SizedBox(height: 1.5),
@@ -3616,10 +3935,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               );
             },
-          ),
-        ),
-      ],
-    );
+          );
   }
 
   Widget _buildChatTab(AuctionRoomSnapshot r) {
