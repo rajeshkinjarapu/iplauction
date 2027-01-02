@@ -441,26 +441,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: AppFonts.display(size: 19, color: Colors.white, letterSpacing: 0.2),
                         ),
                       ),
-                      if (_navIndex == 0)
-                        IconButton(
-                          tooltip: 'Auction Rules',
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => const RulesScreen()),
-                            );
-                          },
-                          icon: Container(
-                            padding: const EdgeInsets.all(7),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(11),
-                              border: Border.all(color: Colors.white.withOpacity(0.18)),
-                            ),
-                            child: const Icon(Icons.menu_book_rounded, color: _gold, size: 18),
-                          ),
-                        ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 8),
                     ],
                   ),
                 ),
