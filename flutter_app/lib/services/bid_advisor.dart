@@ -4,8 +4,9 @@ import '../models/auction_models.dart';
 class BidAdvice {
   final String verdict; // STRONG_BUY | BUY | FAIR | SKIP | BLOCKED
   final String verdictLabel;
+  final int fairLow;
+  final int fairHigh;
   final int maxSafeBid;
-  final int expectedPrice;
   final int minReserveAfter;
   final int slotsNeededForMin;
   final int overseasLeft;
@@ -20,8 +21,9 @@ class BidAdvice {
   const BidAdvice({
     required this.verdict,
     required this.verdictLabel,
+    required this.fairLow,
+    required this.fairHigh,
     required this.maxSafeBid,
-    required this.expectedPrice,
     required this.minReserveAfter,
     required this.slotsNeededForMin,
     required this.overseasLeft,
@@ -85,6 +87,38 @@ class BidAdvisor {
     }
     final clamped = raw.clamp(55.0, 99.0).toDouble();
     return clamped * 0.4 + baseRating * 0.6;
+  }
+
+  /// Single source of truth for market fair value range (scales with format purse).
+  static (int, int) calcFairRange(AuctionPlayer player, AuctionRules rules) {
+    final basePurse = rules.purse > 0 ? rules.purse : 12000;
+    final purseScale = (basePurse / 12000.0).clamp(0.4, 2.0);
+    final rating = player.rating;
+    double mid;
+    if (rating >= 94) {
+      mid = 1400 + (rating - 94) * 165.0;
+    } else if (rating >= 89) {
+      mid = 920 + (rating - 89) * 95.0;
+    } else if (rating >= 84) {
+      mid = 500 + (rating - 84) * 84.0;
+    } else if (rating >= 79) {
+      mid = 220 + (rating - 79) * 56.0;
+    } else {
+      mid = 80 + (rating - 72).clamp(0, 10) * 20.0;
+    }
+
+    if (player.role == 'AR') mid *= 1.12;
+    if (player.role == 'WK') mid *= 1.08;
+    if (player.set == 'Marquee') mid *= 1.10;
+    if (!player.overseas) mid *= 1.07;
+    mid *= purseScale;
+
+    final step = rules.currencyMode == 'LAKHS' ? 25 : 10;
+    final rawLow = ((mid * 0.84) / step).round() * step;
+    final rawHigh = ((mid * 1.16) / step).round() * step;
+    final low = rawLow < player.basePrice ? player.basePrice : rawLow;
+    final high = rawHigh <= low ? low + (step * 2) : rawHigh;
+    return (low, high);
   }
 
   static int _minBase(AuctionRules rules) {
@@ -172,13 +206,15 @@ class BidAdvisor {
     final minReq = rules.minSquad > 0
         ? rules.minSquad
         : (mode == 'SPRINT_5' ? 5 : (mode == 'CLASSIC_11' ? 11 : 15));
-    final totalPurse = rules.purse > 0 ? rules.purse : 12000;
     final minBase = _minBase(rules);
-    final nextBid = room.currentHighestTeamId == null ? player.basePrice : room.nextBidAmount;
+    final basePrice = player.basePrice > 0 ? player.basePrice : minBase;
+    final nextBid = room.currentHighestTeamId == null ? basePrice : room.nextBidAmount;
     final slotsNeededForMin = max(0, minReq - squad.length);
     final minReserveAfter = _minReserve(rules, squad.length + 1);
     final osUsed = team.overseasCount;
     final overseasLeft = max(0, rules.maxOverseas - osUsed);
+
+    final (fairLow, fairHigh) = calcFairRange(player, rules);
 
     final minBat = mode == 'SPRINT_5' ? 1 : 3;
     final minBowl = mode == 'SPRINT_5' ? 1 : 3;
@@ -191,9 +227,9 @@ class BidAdvisor {
 
     final missing = <String>[];
     if (wk < 1) missing.add('WK');
-    if (bat < minBat) missing.add('BAT ${bat}/$minBat');
-    if (bowl < minBowl) missing.add('BOWL ${bowl}/$minBowl');
-    if (ar < minAr) missing.add('AR ${ar}/$minAr');
+    if (bat < minBat) missing.add('BAT $bat/$minBat');
+    if (bowl < minBowl) missing.add('BOWL $bowl/$minBowl');
+    if (ar < minAr) missing.add('AR $ar/$minAr');
     if (!_hasTrait(squad, 'death')) missing.add('Death');
     if (!_hasTrait(squad, 'powerplay bowler') && !_hasTrait(squad, 'swing')) missing.add('PP/Swing');
     if (!_hasTrait(squad, 'spin')) missing.add('Spin');
@@ -214,10 +250,7 @@ class BidAdvisor {
       blockReason = 'Breaks min squad reserve';
     }
 
-    final fairPerSlot = totalPurse / max(1, minReq);
     final pScore = _playerStatScore(player);
-    final basePrice = player.basePrice > 0 ? player.basePrice : minBase;
-    final expectedPrice = max(basePrice, (fairPerSlot * (pScore / 82.0)).round());
     final hardCap = max(0, team.purse - minReserveAfter);
 
     final before = _scoreSquad(squad, rules, mode);
@@ -255,39 +288,46 @@ class BidAdvisor {
       reasons.add('Upgrades Top XI');
     }
 
+    // Unified Safe Max Bid — anchored directly to Fair Value Range so numbers NEVER conflict!
+    final step = rules.currencyMode == 'LAKHS' ? 25 : 10;
+    int roundStep(double val) => (val / step).round() * step;
+
     int maxSafeBid;
     if (blockReason != null) {
       maxSafeBid = 0;
-    } else if (slotsNeededForMin > 0) {
-      final runningOut = room.upcomingCount <= slotsNeededForMin * 2.2 || slotsNeededForMin <= 2;
-      if (runningOut) {
-        maxSafeBid = min(hardCap, max(basePrice, (expectedPrice * 1.45).round()));
-        if (!reasons.contains('Fill min squad')) reasons.add('Fill min squad');
-      } else {
-        final perSlotBudget = team.purse / max(1, slotsNeededForMin);
-        double factor = 1.0;
-        if (deltaBalance >= 15) factor += 0.20;
-        else if (deltaBalance >= 5) factor += 0.10;
-        if (deltaChemistry >= 20) factor += 0.14;
-        if (deltaStats >= 1.2) factor += 0.12;
-        else if (deltaStats >= 0.4) factor += 0.06;
-        final capFromValue = (expectedPrice * min(1.32, factor)).round();
-        final capFromPacing = slotsNeededForMin >= 4 && pScore < 88
-            ? max(basePrice, (perSlotBudget * 2.0).round())
-            : hardCap;
-        maxSafeBid = min(hardCap, min(capFromPacing, max(basePrice, capFromValue)));
-      }
+    } else if (slotsNeededForMin == 0 &&
+        deltaOverall <= 0 &&
+        deltaStats <= 0.4 &&
+        deltaBalance <= 0 &&
+        deltaChemistry <= 0) {
+      // Already qualified and player adds no upgrade
+      maxSafeBid = 0;
     } else {
-      if (deltaOverall <= 0 && deltaStats <= 0.4 && deltaBalance <= 0 && deltaChemistry <= 0) {
-        maxSafeBid = 0;
-      } else {
-        double factor = 0.92;
-        if (deltaOverall >= 2 || deltaStats >= 1.6) factor = 1.25;
-        else if (deltaOverall >= 1 || deltaStats >= 0.8) factor = 1.10;
-        if (deltaBalance >= 15) factor += 0.15;
-        if (deltaChemistry >= 20) factor += 0.10;
-        maxSafeBid = min(hardCap, (expectedPrice * factor).round());
+      double mult = 1.0; // Anchor at Fair High
+      if (deltaBalance >= 15) {
+        mult += 0.12; // Critical missing role (e.g. WK)
+      } else if (deltaBalance >= 5) {
+        mult += 0.06; // Missing specialist / role
       }
+      if (deltaChemistry >= 20) {
+        mult += 0.08; // Missing captain / opener
+      }
+      if (deltaStats >= 1.2) {
+        mult += 0.06;
+      }
+
+      if (slotsNeededForMin == 0) {
+        mult = min(mult, 1.05); // Post-qualification discipline
+      } else if (room.upcomingCount <= slotsNeededForMin * 2.2 || slotsNeededForMin <= 2) {
+        mult = max(mult, 1.15); // Running low on lots — finish minimum squad
+        if (!reasons.contains('Fill min squad')) reasons.add('Fill min squad');
+      }
+
+      final rawTarget = roundStep(fairHigh * min(1.18, mult));
+      final perSlotPacing = slotsNeededForMin >= 4 && pScore < 88
+          ? max(basePrice, ((team.purse / max(1, slotsNeededForMin)) * 2.0).round())
+          : hardCap;
+      maxSafeBid = min(hardCap, min(perSlotPacing, max(basePrice, rawTarget)));
     }
 
     if (player.overseas && overseasLeft <= 2 && pScore < 82 && deltaBalance < 10 && slotsNeededForMin > 0) {
@@ -303,22 +343,26 @@ class BidAdvisor {
     } else if (maxSafeBid == 0 || nextBid > maxSafeBid * 1.12) {
       verdict = 'SKIP';
       verdictLabel = 'SKIP';
-    } else if (nextBid <= maxSafeBid * 0.82 && (deltaBalance >= 5 || deltaChemistry >= 15 || deltaStats >= 0.8 || slotsNeededForMin > 0)) {
+    } else if (nextBid < fairLow && (deltaBalance >= 5 || deltaChemistry >= 15 || deltaStats >= 0.8 || slotsNeededForMin > 0)) {
       verdict = 'STRONG_BUY';
       verdictLabel = 'STRONG BUY';
-    } else if (nextBid <= maxSafeBid) {
+    } else if (nextBid <= fairHigh && nextBid <= maxSafeBid) {
       verdict = 'BUY';
       verdictLabel = 'BUY';
-    } else {
+    } else if (nextBid <= maxSafeBid) {
       verdict = 'FAIR';
-      verdictLabel = 'CAREFUL';
+      verdictLabel = 'FAIR';
+    } else {
+      verdict = 'SKIP';
+      verdictLabel = 'OVERPRICED';
     }
 
     return BidAdvice(
       verdict: verdict,
       verdictLabel: verdictLabel,
+      fairLow: fairLow,
+      fairHigh: fairHigh,
       maxSafeBid: maxSafeBid,
-      expectedPrice: expectedPrice,
       minReserveAfter: minReserveAfter,
       slotsNeededForMin: slotsNeededForMin,
       overseasLeft: overseasLeft,

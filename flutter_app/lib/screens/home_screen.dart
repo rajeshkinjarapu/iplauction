@@ -39,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loadingRooms = false;
   bool _uploadingAvatar = false;
   bool? _serverOnline;
-  int _navIndex = 0; // 0: Home, 1: Rooms, 2: Players, 3: Wallet, 4: Profile
+  int _navIndex = 0; // 0: Home, 1: Rooms, 2: Wallet, 3: Profile
   int _walletRefreshTick = 0;
 
   @override
@@ -272,9 +272,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openPlayersDirectory() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PlayersDirectoryScreen()),
+    );
+  }
+
   void _openProfile() {
     setState(() {
-      _navIndex = 3; // Wallet tab
+      _navIndex = 2; // Wallet tab
       _walletRefreshTick++;
     });
   }
@@ -284,10 +291,8 @@ class _HomeScreenState extends State<HomeScreen> {
       case 1:
         return 'Public Rooms (${_publicRooms.length})';
       case 2:
-        return 'Auction Players (${(212 - AppConfig.hiddenPlayers.length).clamp(0, 212) + AppConfig.customPlayers.length})';
-      case 3:
         return 'My Wallet';
-      case 4:
+      case 3:
         return 'My Profile';
       case 0:
       default:
@@ -297,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onRefreshTap() {
     _refreshStatus();
-    if (_navIndex == 3) {
+    if (_navIndex == 2) {
       setState(() => _walletRefreshTick++);
     }
   }
@@ -465,7 +470,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ).then((_) => _refreshStatus());
                 },
               ),
-              const PlayersDirectoryScreen(embedded: true),
               ProfileScreen(
                 embedded: true,
                 showUserHeader: false,
@@ -489,113 +493,139 @@ class _HomeScreenState extends State<HomeScreen> {
     final items = <(IconData, IconData, String, bool, int)>[
       (Icons.home_outlined, Icons.home_rounded, 'Home', false, 0),
       (Icons.meeting_room_outlined, Icons.meeting_room_rounded, 'Rooms', false, activeRoomsCount),
-      (Icons.groups_outlined, Icons.groups_rounded, 'Players', false, 0),
       (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Wallet', lowCoins, 0),
       (Icons.person_outline_rounded, Icons.person_rounded, 'Profile', false, 0),
     ];
 
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(top: BorderSide(color: _border, width: 1.1)),
-        boxShadow: [
-          BoxShadow(
-            color: _navyDark.withOpacity(0.08),
-            blurRadius: 18,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
+      color: Colors.transparent,
       child: SafeArea(
         bottom: true,
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF060E27), _navy, Color(0xFF153482)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: _gold.withOpacity(0.32), width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: _navyDark.withOpacity(0.34),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
           child: Row(
             children: List.generate(items.length, (i) {
               final item = items[i];
               final active = _navIndex == i;
               return Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () {
-                    setState(() {
-                      _navIndex = i;
-                      if (i == 3) _walletRefreshTick++;
-                    });
-                    if (i == 1) _refreshStatus();
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: active ? _navy : Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Icon(
-                              active ? item.$2 : item.$1,
-                              size: 22,
-                              color: active ? _gold : _muted,
-                            ),
-                            if (item.$5 > 0)
-                              Positioned(
-                                right: -9,
-                                top: -5,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: active ? _gold : _emerald,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: active ? _navy : Colors.white,
-                                      width: 1.2,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    item.$5 > 9 ? '9+' : '${item.$5}',
-                                    style: TextStyle(
-                                      fontSize: 8.2,
-                                      fontWeight: FontWeight.w900,
-                                      color: active ? _navyDark : Colors.white,
-                                      height: 1.0,
-                                    ),
-                                  ),
-                                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      setState(() {
+                        _navIndex = i;
+                        if (i == 2) _walletRefreshTick++;
+                      });
+                      if (i == 1) _refreshStatus();
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                      decoration: BoxDecoration(
+                        gradient: active
+                            ? const LinearGradient(
+                                colors: [Color(0xFFFDE047), _gold],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
                               )
-                            else if (item.$4 && !active)
-                              Positioned(
-                                right: -3,
-                                top: -2,
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF59E0B),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 1.3),
+                            : null,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: active
+                            ? [
+                                BoxShadow(
+                                  color: _gold.withOpacity(0.35),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(
+                                active ? item.$2 : item.$1,
+                                size: 22,
+                                color: active ? _navyDark : const Color(0xFFCBD5E1),
+                              ),
+                              if (item.$5 > 0)
+                                Positioned(
+                                  right: -10,
+                                  top: -5,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: active ? _navyDark : _emerald,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: active ? const Color(0xFFFDE047) : const Color(0xFF0A1638),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      item.$5 > 9 ? '9+' : '${item.$5}',
+                                      style: TextStyle(
+                                        fontSize: 8.2,
+                                        fontWeight: FontWeight.w900,
+                                        color: active ? const Color(0xFFFDE047) : Colors.white,
+                                        height: 1.0,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else if (item.$4 && !active)
+                                Positioned(
+                                  right: -3,
+                                  top: -2,
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFBBF24),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: _navyDark, width: 1.3),
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 2.5),
-                        Text(
-                          item.$3,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: active ? FontWeight.w900 : FontWeight.w700,
-                            color: active ? Colors.white : _muted,
+                            ],
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2.5),
+                          Text(
+                            item.$3,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+                              color: active ? _navyDark : const Color(0xFFCBD5E1),
+                              letterSpacing: active ? 0.2 : 0,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1000,7 +1030,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: 'My Wallet & Transfers',
                   subtitle: isAdmin ? 'Admin unlimited balance' : '${AppConfig.coins} Coins available • Add or Send',
                   onTap: () => setState(() {
-                    _navIndex = 3;
+                    _navIndex = 2;
                     _walletRefreshTick++;
                   }),
                 ),
@@ -1052,7 +1082,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   iconColor: const Color(0xFF2563EB),
                   title: 'Auction Players List ($playerCount)',
                   subtitle: 'Browse stats, roles & base prices',
-                  onTap: () => setState(() => _navIndex = 2),
+                  onTap: _openPlayersDirectory,
                 ),
                 const Divider(height: 1, indent: 66, endIndent: 14, color: _border),
                 _ProfileMenuTile(
@@ -1708,7 +1738,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   iconBg: const Color(0xFFEFF6FF),
                   label: 'Players',
                   sub: '$playerCount listed',
-                  onTap: () => setState(() => _navIndex = 2),
+                  onTap: _openPlayersDirectory,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1734,7 +1764,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: 'Wallet',
                   sub: isAdmin ? 'Unlimited' : '${AppConfig.coins} Coins',
                   onTap: () => setState(() {
-                    _navIndex = 3;
+                    _navIndex = 2;
                     _walletRefreshTick++;
                   }),
                 ),

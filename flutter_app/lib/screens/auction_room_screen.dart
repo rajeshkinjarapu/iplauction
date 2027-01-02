@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -85,7 +86,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   String? _floatingReaction;
   Timer? _reactionTimer;
   VoidCallback? _voiceSheetRefresh;
-  bool _advisorExpanded = false;
 
   @override
   void initState() {
@@ -1423,7 +1423,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         style: AppFonts.display(size: 18, color: Colors.white, tabular: false),
                       ),
                     ),
-                    if (!widget.isSolo && r.liveVoiceEnabled && r.status != 'COMPLETED')
+                    if (!widget.isSolo && r.liveVoiceEnabled && r.status != 'COMPLETED') ...[
                       _HeaderVoiceButton(
                         joined: _agoraVoice.joined,
                         joining: _agoraVoice.joining,
@@ -1432,8 +1432,42 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         count: _agoraVoice.participantCount,
                         onTap: () => _onHeaderVoiceTap(r),
                       ),
+                      const SizedBox(width: 6),
+                    ],
+                    // Compact TTS Sound Toggle moved cleanly into header (saves vertical stage space!)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(11),
+                      onTap: () async {
+                        await _voice.toggleMute();
+                        _sound.isMuted = _voice.isMuted;
+                        if (_sound.isMuted) await _sound.stop();
+                        if (mounted) setState(() {});
+                      },
+                      onLongPress: _openVoiceSheet,
+                      child: Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: _voice.isMuted
+                              ? const Color(0xFFDC2626).withOpacity(0.28)
+                              : Colors.white.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: _voice.isMuted
+                                ? const Color(0xFFFCA5A5)
+                                : Colors.white.withOpacity(0.24),
+                          ),
+                        ),
+                        child: Icon(
+                          _voice.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                          color: _voice.isMuted ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7),
+                          size: 18,
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 6),
                     IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
                       onPressed: _openResults,
                       icon: Container(
                         padding: const EdgeInsets.all(7),
@@ -1442,11 +1476,11 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                           borderRadius: BorderRadius.circular(11),
                           border: Border.all(color: _gold.withOpacity(0.45)),
                         ),
-                        child: const Icon(Icons.emoji_events_rounded, color: _gold, size: 19),
+                        child: const Icon(Icons.emoji_events_rounded, color: _gold, size: 18),
                       ),
                       tooltip: 'Summary & Ratings',
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 10),
                   ],
                 ),
               ),
@@ -1455,8 +1489,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         ),
         body: Column(
           children: [
-            // Premium Franchise Purse & Progress Strip (Shown on BIDS & SQUAD; hidden on Pool/Teams/Chat for true full-page view!)
-            if (_navIndex == 2 || _navIndex == 3)
+            // Franchise Purse & Progress Strip (Shown ONLY on SQUAD tab — zero clutter on live BIDS!)
+            if (_navIndex == 3)
             Container(
               width: double.infinity,
               margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
@@ -1595,63 +1629,97 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 ),
               ),
 
+            // FULL-PAGE ZERO-SCROLL LIVE STADIUM BIDS TAB (Every element fits cleanly with ZERO scroll!)
             if (_navIndex == 2)
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 10),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-            // Elevated White Live Stage Hero Card
-            Container(
-              margin: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Colors.white, Color(0xFFF8FAFF), Color(0xFFEDF2FC)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: _gold.withOpacity(0.55), width: 1.6),
-                boxShadow: [
-                  BoxShadow(
-                    color: _navyDark.withOpacity(0.14),
-                    blurRadius: 26,
-                    offset: const Offset(0, 12),
-                  ),
-                  BoxShadow(
-                    color: _gold.withOpacity(0.12),
-                    blurRadius: 12,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Stack(
-                children: [
-                  // Premium gold crown accent
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: 3.5,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(colors: [Color(0xFFFDE047), Color(0xFFF5B700), Color(0xFFFDE047)]),
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: r.status == 'COMPLETED'
-                        ? _buildCompletedStage(r)
-                        : r.currentPlayer == null
-                            ? const Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Center(child: Text('Preparing next player...', style: TextStyle(fontWeight: FontWeight.w800, color: _muted))),
-                              )
-                            : _buildLivePlayerStage(r, secs, timerColor, hiTeam),
-                  ),
+                child: Column(
+                  children: [
+                    // 1. Unified Dark Royal Stadium Spotlight Card
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.fromLTRB(12, 6, 12, 7),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF050D26), _navy, Color(0xFF1740A6)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: _gold.withOpacity(0.65), width: 1.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _navyDark.withOpacity(0.28),
+                              blurRadius: 22,
+                              offset: const Offset(0, 10),
+                            ),
+                            BoxShadow(
+                              color: _gold.withOpacity(0.10),
+                              blurRadius: 12,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(22.5),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              // Ambient stadium spotlight glow orbs
+                              Positioned(
+                                top: -50,
+                                left: -40,
+                                child: Container(
+                                  width: 180,
+                                  height: 180,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: [_gold.withOpacity(0.22), Colors.transparent],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: -40,
+                                right: -30,
+                                child: Container(
+                                  width: 160,
+                                  height: 160,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: [const Color(0xFF38BDF8).withOpacity(0.16), Colors.transparent],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Gold crown hairline
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                child: Container(
+                                  height: 3.5,
+                                  decoration: const BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [Colors.transparent, Color(0xFFFDE047), _gold, Color(0xFFFDE047), Colors.transparent],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                                child: r.status == 'COMPLETED'
+                                    ? _buildCompletedStage(r)
+                                    : r.currentPlayer == null
+                                        ? const Center(
+                                            child: Text(
+                                              'Preparing next player...',
+                                              style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFCBD5E1)),
+                                            ),
+                                          )
+                                        : _buildLivePlayerStage(r, secs, timerColor, hiTeam),
+                              ),
 
                   // SOLD / UNSOLD Stamp Overlay
                   if ((r.status == 'SOLD_FLASH' || r.status == 'UNSOLD_FLASH') && r.lastResult != null)
@@ -1724,27 +1792,14 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
 
-            // ADMIN-ONLY FAIR VALUE PRICE METER (Hidden from regular players!)
-            if (AppConfig.isAdmin &&
-                r.status != 'SOLD_FLASH' &&
-                r.status != 'UNSOLD_FLASH' &&
-                r.status != 'COMPLETED' &&
-                r.currentPlayer != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: _AdminFairValueMeter(
-                  player: r.currentPlayer!,
-                  currentBid: r.currentHighestTeamId != null ? r.currentBid : r.currentPlayer!.basePrice,
-                  rules: r.rules,
-                ),
-              ),
-
-            // PERSONAL BID ADVISOR (Read-only manual guide — Admin & 9502924437 only!)
-            if (AppConfig.canUseBidAdvisor &&
+            // 2. ONE UNIFIED SLIM INSIGHT BAR (~42px — Admin & 9502924437 ONLY, tap -> Bottom Sheet!)
+            if ((AppConfig.isAdmin || AppConfig.canUseBidAdvisor) &&
                 myTeam != null &&
                 r.status != 'SOLD_FLASH' &&
                 r.status != 'UNSOLD_FLASH' &&
@@ -1752,15 +1807,16 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                 r.currentPlayer != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: _PersonalBidAdvisorCard(
+                child: _ProBidInsightBar(
+                  player: r.currentPlayer!,
+                  currentBid: r.currentHighestTeamId != null ? r.currentBid : r.currentPlayer!.basePrice,
                   advice: BidAdvisor.evaluate(r, myTeam, r.currentPlayer!),
                   rules: r.rules,
-                  expanded: _advisorExpanded,
-                  onToggle: () => setState(() => _advisorExpanded = !_advisorExpanded),
+                  isAdmin: AppConfig.isAdmin,
                 ),
               ),
 
-            // PREMIUM TACTILE BID & PASS ACTION BAR (Studio Spring-Press Feel!)
+            // 3. FIXED TACTILE BID & PASS ACTION BAR (Always 100% visible — NEVER clipped!)
             if (myTeam != null && r.status != 'COMPLETED')
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
@@ -1961,8 +2017,7 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               ),
                     ],
                   ),
-                ),
-              ), // End Bids-only Live Stage + Bid Bar + Host Bar
+                ), // End Bids-only Zero-Scroll Live Stage + Fixed Bid Bar + Host Bar
 
             if (_navIndex != 2) ...[
               const SizedBox(height: 6),
@@ -2113,225 +2168,273 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
   Widget _buildLivePlayerStage(AuctionRoomSnapshot r, int secs, Color timerColor, AuctionTeam? hiTeam) {
     final p = r.currentPlayer!;
     final roleCol = AuctionFormatters.roleColor(p.role);
-    final statsRows = _buildStatsTableRows(p, r.rules.currencyMode);
+    final recentBids = r.bidHistory.take(2).toList();
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Broadcast Split Layout: LEFT = Portrait Card | RIGHT = Origin, Timer, Stats Table & Traits
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _PlayerPortraitAvatar(
-              name: p.name,
-              rating: p.rating,
-              photoUrl: (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
-                  ? p.photoUrl!.trim()
-                  : AppConfig.playerPhotoUrl(p.name),
-              accentColor: roleCol,
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        // Top Spotlight Split: LEFT = Player Portrait | RIGHT = Origin + Timer + Name + Role + Traits + Base
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxH = constraints.maxHeight;
+              final avatarH = maxH.isFinite ? maxH.clamp(112.0, 210.0) : 184.0;
+              final avatarW = (avatarH * (130 / 180)).clamp(84.0, 150.0);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 5),
-                          child: Row(
-                            children: [
-                              Icon(
-                                p.overseas ? Icons.flight_takeoff_rounded : Icons.location_on_rounded,
-                                size: 12.5,
-                                color: p.overseas ? const Color(0xFFBE123C) : _emerald,
-                              ),
-                              const SizedBox(width: 3),
-                              Expanded(
-                                child: Text(
-                                  '${p.country} • ${p.role}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w800),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                  // Large Portrait Card with Gold Ring Glow (scales cleanly on shorter screens)
+                  SizedBox(
+                    width: avatarW,
+                    height: avatarH,
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: _PlayerPortraitAvatar(
+                        name: p.name,
+                        rating: p.rating,
+                        photoUrl: (p.photoUrl != null && p.photoUrl!.trim().isNotEmpty)
+                            ? p.photoUrl!.trim()
+                            : AppConfig.playerPhotoUrl(p.name),
+                        accentColor: roleCol,
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: timerColor.withOpacity(0.1),
-                          border: Border.all(color: timerColor, width: 3.5),
-                        ),
-                        child: Text(
-                          r.status == 'PAUSED' ? 'II' : '$secs',
-                          style: AppFonts.display(size: 18, color: timerColor),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Clean Bordered Broadcast Info Box: price + role + player attributes
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: _border, width: 1.1),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (int i = 0; i < statsRows.length; i++) ...[
-                          if (i > 0) const Divider(height: 1, thickness: 1, color: _border),
-                          Container(
-                            color: i.isEven ? const Color(0xFFF8FAFC) : Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7.5),
-                            child: Row(
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        width: (constraints.maxWidth - avatarW - 14).clamp(120.0, 420.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Origin + Glowing Circular Countdown Timer
+                            Row(
                               children: [
                                 Expanded(
-                                  child: Text(
-                                    statsRows[i].$1,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: _muted,
-                                      letterSpacing: 0.45,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.10),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: Colors.white.withOpacity(0.16)),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          p.overseas ? Icons.flight_takeoff_rounded : Icons.location_on_rounded,
+                                          size: 11.5,
+                                          color: p.overseas ? const Color(0xFFFDA4AF) : const Color(0xFF6EE7B7),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            '${p.country.toUpperCase()} • ${p.role}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 9.5,
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.4,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  statsRows[i].$2,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: statsRows[i].$3 ? _navy : _ink,
+                                const SizedBox(width: 8),
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: timerColor.withOpacity(0.18),
+                                    border: Border.all(color: timerColor, width: 3.2),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: timerColor.withOpacity(0.45),
+                                        blurRadius: 12,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Text(
+                                    r.status == 'PAUSED' ? 'II' : '$secs',
+                                    style: AppFonts.display(size: 17.5, color: Colors.white),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
-                        // Player attributes (All-Rounder / Power Hitter / Death Specialist ...)
-                        if (p.traits.isNotEmpty) ...[
-                          const Divider(height: 1, thickness: 1, color: _border),
-                          Container(
-                            width: double.infinity,
-                            color: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-                            child: Wrap(
+                            const SizedBox(height: 10),
+
+                            // Bold White Player Name (Single clean headline!)
+                            Text(
+                              p.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.display(
+                                size: 22,
+                                color: Colors.white,
+                                letterSpacing: 0.2,
+                                tabular: false,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+
+                            // Role + Traits Pills
+                            Wrap(
                               spacing: 5,
                               runSpacing: 5,
-                              children: p.traits
-                                  .take(3)
-                                  .map(
-                                    (tr) => Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFEEF2FF),
-                                        borderRadius: BorderRadius.circular(999),
-                                        border: Border.all(color: const Color(0xFFC7D2FE)),
-                                      ),
-                                      child: Text(
-                                        tr.toUpperCase(),
-                                        style: const TextStyle(
-                                          fontSize: 9,
-                                          color: _navy,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.2,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: roleCol.withOpacity(0.22),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: roleCol.withOpacity(0.65)),
+                                  ),
+                                  child: Text(
+                                    AuctionFormatters.roleLabel(p.role),
+                                    style: const TextStyle(
+                                      fontSize: 8.8,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ),
+                                ...p.traits.take(2).map(
+                                      (tr) => Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.10),
+                                          borderRadius: BorderRadius.circular(999),
+                                          border: Border.all(color: Colors.white.withOpacity(0.20)),
+                                        ),
+                                        child: Text(
+                                          tr.toUpperCase(),
+                                          style: const TextStyle(
+                                            fontSize: 8.5,
+                                            color: Color(0xFFE2E8F0),
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.25,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  )
-                                  .toList(),
+                              ],
                             ),
-                          ),
-                        ],
-                      ],
+                            const SizedBox(height: 10),
+
+                            // Clean Glass Base Price Pill
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: _gold.withOpacity(0.14),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: _gold.withOpacity(0.45)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'BASE  ',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFFFDE68A),
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                  Text(
+                                    AuctionFormatters.formatMoney(p.basePrice, r.rules.currencyMode),
+                                    style: AppFonts.display(size: 13.5, color: Colors.white),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],
-              ),
-            ),
-          ],
-        ),
-        // Full-Width Player Name Plate (name appears exactly once, perfectly centred)
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0A1638), Color(0xFF13317C), Color(0xFF0A1638)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFF5B700).withOpacity(0.75), width: 1.4),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0A1638).withOpacity(0.24),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Text(
-            p.name,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppFonts.display(
-              size: 17.5,
-              color: Colors.white,
-              letterSpacing: 0.35,
-              tabular: false,
-            ),
+              );
+            },
           ),
         ),
-        const SizedBox(height: 7),
-        // Auctioneer Voice Switch
-        Align(
-          alignment: Alignment.centerRight,
-          child: _buildTtsVoicePill(),
-        ),
+
+        // Career T20 Stats Glass Box (Matches, Runs, SR, Wickets, Econ)
+        if (p.stats != null && p.stats!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _buildPlayerStatsBox(p),
+        ],
+
+        // Subtle Latest Bids Ticker (Only shown when bids exist!)
+        if (recentBids.isNotEmpty) ...[
+          const SizedBox(height: 7),
+          Row(
+            children: recentBids.map((b) {
+              final isTop = b.id == recentBids.first.id;
+              return Expanded(
+                child: Container(
+                  margin: EdgeInsets.only(right: isTop && recentBids.length > 1 ? 6 : 0),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: isTop ? const Color(0xFF10B981).withOpacity(0.16) : Colors.white.withOpacity(0.06),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isTop ? const Color(0xFF34D399).withOpacity(0.45) : Colors.white.withOpacity(0.10),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        b.teamCode,
+                        style: TextStyle(
+                          fontSize: 9.8,
+                          fontWeight: FontWeight.w900,
+                          color: isTop ? const Color(0xFF6EE7B7) : const Color(0xFFCBD5E1),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          AuctionFormatters.formatMoney(b.amount, r.rules.currencyMode),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w900,
+                            color: isTop ? Colors.white : const Color(0xFFCBD5E1),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+
         const SizedBox(height: 8),
 
-        // Full-Width Current Bid & Highest Bidder Bar (with Team Logo!)
+        // Bottom Attached Broadcast Current Bid Strip (Inside the same Spotlight Card!)
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF081129), Color(0xFF132C74), Color(0xFF081129)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
+            color: Colors.black.withOpacity(0.28),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _gold.withOpacity(0.6), width: 1.3),
-            boxShadow: [
-              BoxShadow(
-                color: _navyDark.withOpacity(0.26),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-              BoxShadow(
-                color: _gold.withOpacity(0.14),
-                blurRadius: 12,
-                offset: Offset.zero,
-              ),
-            ],
+            border: Border.all(color: _gold.withOpacity(0.55), width: 1.2),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2339,17 +2442,33 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('CURRENT BID', style: TextStyle(fontSize: 9, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                  const Text(
+                    'CURRENT BID',
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: Color(0xFFCBD5E1),
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
                   Text(
                     AuctionFormatters.formatMoney(r.currentBid, r.rules.currencyMode),
-                    style: AppFonts.display(size: 27, color: _gold, letterSpacing: 0.2),
+                    style: AppFonts.display(size: 28, color: _gold, letterSpacing: 0.2),
                   ),
                 ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text('HIGHEST BIDDER', style: TextStyle(fontSize: 9, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                  const Text(
+                    'LEADING',
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: Color(0xFFCBD5E1),
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -2368,8 +2487,8 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         hiTeam != null ? hiTeam.code : 'OPENING',
                         style: AppFonts.display(
                           size: 19,
-                          color: hiTeam != null ? const Color(0xFF34D399) : Colors.white60,
-                          letterSpacing: 0.4,
+                          color: hiTeam != null ? const Color(0xFF6EE7B7) : Colors.white70,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ],
@@ -2383,11 +2502,141 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
     );
   }
 
-  List<(String, String, bool)> _buildStatsTableRows(AuctionPlayer p, String currencyMode) {
-    return <(String, String, bool)>[
-      ('BASE PRICE', AuctionFormatters.formatMoney(p.basePrice, currencyMode), true),
-      ('ROLE', AuctionFormatters.roleLabel(p.role), false),
-    ];
+  Widget _buildPlayerStatsBox(AuctionPlayer p) {
+    final s = p.stats ?? const <String, dynamic>{};
+    final items = <(String, String, Color)>[];
+    String fmtNum(dynamic v) {
+      if (v is num) {
+        final str = v.toString();
+        return str.endsWith('.0') ? str.substring(0, str.length - 2) : str;
+      }
+      return v.toString();
+    }
+
+    if (s['m'] != null) items.add(('MATCHES', fmtNum(s['m']), Colors.white));
+    if (p.role == 'BOWL') {
+      if (s['w'] != null) items.add(('WICKETS', fmtNum(s['w']), const Color(0xFF6EE7B7)));
+      if (s['econ'] != null) items.add(('ECON', fmtNum(s['econ']), const Color(0xFFFDBA74)));
+      if (s['r'] != null) items.add(('RUNS', fmtNum(s['r']), const Color(0xFFFDE68A)));
+      if (s['sr'] != null) items.add(('SR', fmtNum(s['sr']), const Color(0xFF7DD3FC)));
+    } else if (p.role == 'AR') {
+      if (s['r'] != null) items.add(('RUNS', fmtNum(s['r']), const Color(0xFFFDE68A)));
+      if (s['sr'] != null) items.add(('SR', fmtNum(s['sr']), const Color(0xFF7DD3FC)));
+      if (s['w'] != null) items.add(('WKTS', fmtNum(s['w']), const Color(0xFF6EE7B7)));
+      if (s['econ'] != null) items.add(('ECON', fmtNum(s['econ']), const Color(0xFFFDBA74)));
+    } else {
+      if (s['r'] != null) items.add(('RUNS', fmtNum(s['r']), const Color(0xFFFDE68A)));
+      if (s['sr'] != null) items.add(('STRIKE RATE', fmtNum(s['sr']), const Color(0xFF7DD3FC)));
+      if (s['w'] != null) items.add(('WKTS', fmtNum(s['w']), const Color(0xFF6EE7B7)));
+      if (s['econ'] != null) items.add(('ECON', fmtNum(s['econ']), const Color(0xFFFDBA74)));
+    }
+
+    if (items.isEmpty) return const SizedBox.shrink();
+    final isDense = items.length >= 5;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withOpacity(0.14), width: 1),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 5,
+                height: 5,
+                decoration: const BoxDecoration(
+                  color: _gold,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                'T20 CAREER STATS',
+                style: TextStyle(
+                  fontSize: 8.4,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFFCBD5E1),
+                  letterSpacing: 0.9,
+                ),
+              ),
+              const Spacer(),
+              if (p.set.trim().isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: _gold.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: _gold.withOpacity(0.35)),
+                  ),
+                  child: Text(
+                    p.set.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFFDE68A),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0)
+                  Container(
+                    width: 1,
+                    height: 26,
+                    color: Colors.white.withOpacity(0.12),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: isDense ? 2 : 5),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            items[i].$2,
+                            maxLines: 1,
+                            style: AppFonts.display(
+                              size: isDense ? 14.5 : 17,
+                              color: items[i].$3,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            items[i].$1,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: isDense ? 7.2 : 8.0,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF94A3B8),
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildPoolTab(AuctionRoomSnapshot r) {
@@ -4615,63 +4864,343 @@ class _MiniHostBtn extends StatelessWidget {
   }
 }
 
-class _PersonalBidAdvisorCard extends StatelessWidget {
+class _ProBidInsightBar extends StatelessWidget {
+  final AuctionPlayer player;
+  final int currentBid;
   final BidAdvice advice;
   final AuctionRules rules;
-  final bool expanded;
-  final VoidCallback onToggle;
+  final bool isAdmin;
 
-  const _PersonalBidAdvisorCard({
+  const _ProBidInsightBar({
+    required this.player,
+    required this.currentBid,
     required this.advice,
     required this.rules,
-    required this.expanded,
-    required this.onToggle,
+    required this.isAdmin,
   });
+
+  (Color, Color, IconData) _verdictStyle() {
+    switch (advice.verdict) {
+      case 'STRONG_BUY':
+        return (const Color(0xFF059669), const Color(0xFFECFDF5), Icons.trending_up_rounded);
+      case 'BUY':
+        return (const Color(0xFF0284C7), const Color(0xFFF0F9FF), Icons.thumb_up_alt_rounded);
+      case 'FAIR':
+        return (const Color(0xFFD97706), const Color(0xFFFFFBEB), Icons.balance_rounded);
+      case 'BLOCKED':
+        return (const Color(0xFFDC2626), const Color(0xFFFEF2F2), Icons.block_rounded);
+      default:
+        return (const Color(0xFFDC2626), const Color(0xFFFEF2F2), Icons.do_not_disturb_on_rounded);
+    }
+  }
+
+  void _openDetailsSheet(BuildContext context) {
+    const fmt = AuctionFormatters.formatMoney;
+    final cur = rules.currencyMode;
+    final (accent, softBg, icon) = _verdictStyle();
+    final gaugeMin = player.basePrice.toDouble();
+    final gaugeMax = max(advice.fairHigh, max(currentBid, advice.maxSafeBid)) * 1.18;
+    final span = max(50.0, gaugeMax - gaugeMin);
+    final lowFrac = ((advice.fairLow - gaugeMin) / span).clamp(0.06, 0.72);
+    final highFrac = ((advice.fairHigh - gaugeMin) / span).clamp(lowFrac + 0.12, 0.90);
+    final curFrac = ((currentBid - gaugeMin) / span).clamp(0.02, 0.98);
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Theme(
+        data: ThemeData.light(useMaterial3: true),
+        child: SafeArea(
+          bottom: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0A1638),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(Icons.insights_rounded, size: 18, color: Color(0xFFF5B700)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            player.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                          ),
+                          Text(
+                            isAdmin ? 'Admin Rating ★ ${player.rating} • Bid Advisor' : 'Personal Bid Advisor',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: softBg,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: accent.withOpacity(0.45)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 12, color: accent),
+                          const SizedBox(width: 4),
+                          Text(
+                            advice.verdictLabel,
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: accent),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // Unified Price Gauge Summary
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'FAIR RANGE',
+                                  style: TextStyle(fontSize: 8.8, fontWeight: FontWeight.w900, color: Color(0xFF64748B), letterSpacing: 0.6),
+                                ),
+                                Text(
+                                  '${fmt(advice.fairLow, cur)} – ${fmt(advice.fairHigh, cur)}',
+                                  style: AppFonts.display(size: 13.5, color: const Color(0xFF0F172A)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              const Text(
+                                'SAFE MAX BID',
+                                style: TextStyle(fontSize: 8.8, fontWeight: FontWeight.w900, color: Color(0xFF64748B), letterSpacing: 0.6),
+                              ),
+                              Text(
+                                advice.blockReason != null
+                                    ? 'BLOCKED'
+                                    : (advice.maxSafeBid > 0 ? fmt(advice.maxSafeBid, cur) : 'SKIP'),
+                                style: AppFonts.display(size: 14.5, color: accent),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      LayoutBuilder(
+                        builder: (ctx, c) {
+                          final w = c.maxWidth;
+                          final dotLeft = (w * curFrac - 6).clamp(0.0, (w - 12).clamp(0.0, w));
+                          return SizedBox(
+                            height: 12,
+                            child: Stack(
+                              alignment: Alignment.centerLeft,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: SizedBox(
+                                    height: 7,
+                                    width: w,
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          flex: (lowFrac * 100).round().clamp(1, 100),
+                                          child: const ColoredBox(color: Color(0xFF10B981)),
+                                        ),
+                                        Expanded(
+                                          flex: ((highFrac - lowFrac) * 100).round().clamp(1, 100),
+                                          child: const ColoredBox(color: Color(0xFFF5B700)),
+                                        ),
+                                        Expanded(
+                                          flex: ((1 - highFrac) * 100).round().clamp(1, 100),
+                                          child: const ColoredBox(color: Color(0xFFEF4444)),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: dotLeft,
+                                  child: Container(
+                                    width: 12,
+                                    height: 12,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0A1638),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 2),
+                                      boxShadow: [
+                                        BoxShadow(color: const Color(0xFF0A1638).withOpacity(0.35), blurRadius: 4),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Base ${fmt(player.basePrice, cur)}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                          Text('Now ${fmt(currentBid, cur)}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (advice.blockReason != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    advice.blockReason!,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFDC2626)),
+                  ),
+                ],
+
+                if (advice.reasons.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text(
+                    'WHY THIS SIGNAL',
+                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF64748B), letterSpacing: 0.7),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: advice.reasons
+                        .map(
+                          (reason) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: softBg,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: accent.withOpacity(0.35)),
+                            ),
+                            child: Text(
+                              reason,
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: accent),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    'Min Reserve: ${fmt(advice.minReserveAfter, cur)}  •  Min Slots Left: ${advice.slotsNeededForMin}  •  OS Left: ${advice.overseasLeft}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155)),
+                  ),
+                ),
+
+                if (advice.missingChecklist.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text(
+                    'SQUAD NEEDS',
+                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF64748B), letterSpacing: 0.7),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: advice.missingChecklist
+                        .map(
+                          (item) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEEF2FF),
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(color: const Color(0xFFC7D2FE)),
+                            ),
+                            child: Text(
+                              item,
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF1E3A8A)),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final fmt = AuctionFormatters.formatMoney;
+    const fmt = AuctionFormatters.formatMoney;
     final cur = rules.currencyMode;
-
-    Color accent;
-    Color bg;
-    IconData icon;
-    switch (advice.verdict) {
-      case 'STRONG_BUY':
-        accent = const Color(0xFF059669);
-        bg = const Color(0xFFECFDF5);
-        icon = Icons.trending_up_rounded;
-        break;
-      case 'BUY':
-        accent = const Color(0xFF0284C7);
-        bg = const Color(0xFFF0F9FF);
-        icon = Icons.thumb_up_alt_rounded;
-        break;
-      case 'FAIR':
-        accent = const Color(0xFFD97706);
-        bg = const Color(0xFFFFFBEB);
-        icon = Icons.balance_rounded;
-        break;
-      default:
-        accent = const Color(0xFFDC2626);
-        bg = const Color(0xFFFEF2F2);
-        icon = advice.verdict == 'BLOCKED' ? Icons.block_rounded : Icons.do_not_disturb_on_rounded;
-    }
-
-    final summaryText = advice.blockReason != null
-        ? advice.blockReason!
-        : (advice.maxSafeBid > 0 ? 'Safe Max: ${fmt(advice.maxSafeBid, cur)}' : 'No upgrade / Over limit');
+    final (accent, softBg, icon) = _verdictStyle();
+    final maxText = advice.blockReason != null
+        ? 'BLOCKED'
+        : (advice.maxSafeBid > 0 ? 'Max ${fmt(advice.maxSafeBid, cur)}' : 'Skip');
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onToggle,
+        borderRadius: BorderRadius.circular(13),
+        onTap: () => _openDetailsSheet(context),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(13),
             border: Border.all(color: accent.withOpacity(0.45), width: 1.2),
             boxShadow: [
               BoxShadow(
@@ -4681,264 +5210,10 @@ class _PersonalBidAdvisorCard extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0A1638),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.lightbulb_rounded, size: 11, color: Color(0xFFF5B700)),
-                        SizedBox(width: 3),
-                        Text(
-                          'ADVISOR',
-                          style: TextStyle(
-                            fontSize: 8.8,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFFFDE68A),
-                            letterSpacing: 0.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      summaryText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.display(size: 12, color: const Color(0xFF0F172A)),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: accent.withOpacity(0.42)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(icon, size: 10.5, color: accent),
-                        const SizedBox(width: 3),
-                        Text(
-                          advice.verdictLabel,
-                          style: TextStyle(
-                            fontSize: 8.8,
-                            fontWeight: FontWeight.w900,
-                            color: accent,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: const Color(0xFF64748B),
-                  ),
-                ],
-              ),
-              if (advice.reasons.isNotEmpty) ...[
-                const SizedBox(height: 5),
-                Wrap(
-                  spacing: 5,
-                  runSpacing: 4,
-                  children: advice.reasons
-                      .take(expanded ? 8 : 3)
-                      .map(
-                        (reason) => Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: bg,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: accent.withOpacity(0.28)),
-                          ),
-                          child: Text(
-                            reason,
-                            style: TextStyle(
-                              fontSize: 9.2,
-                              fontWeight: FontWeight.w800,
-                              color: accent,
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ],
-              if (expanded) ...[
-                const SizedBox(height: 7),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Text(
-                    'Min Reserve: ${fmt(advice.minReserveAfter, cur)}  •  Min Slots Left: ${advice.slotsNeededForMin}  •  OS Left: ${advice.overseasLeft}',
-                    style: const TextStyle(
-                      fontSize: 9.8,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF334155),
-                    ),
-                  ),
-                ),
-                if (advice.missingChecklist.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  const Text(
-                    'SQUAD NEEDS',
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF64748B),
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: advice.missingChecklist
-                        .map(
-                          (item) => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEEF2FF),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFC7D2FE)),
-                            ),
-                            child: Text(
-                              item,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF1E3A8A),
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AdminFairValueMeter extends StatelessWidget {
-  final AuctionPlayer player;
-  final int currentBid;
-  final AuctionRules rules;
-
-  const _AdminFairValueMeter({
-    required this.player,
-    required this.currentBid,
-    required this.rules,
-  });
-
-  (int, int) _calcFairRange() {
-    final basePurse = rules.purse > 0 ? rules.purse : 12000;
-    final purseScale = (basePurse / 12000.0).clamp(0.4, 2.0);
-    final rating = player.rating;
-    double mid;
-    if (rating >= 94) {
-      mid = 1400 + (rating - 94) * 165.0;
-    } else if (rating >= 89) {
-      mid = 920 + (rating - 89) * 95.0;
-    } else if (rating >= 84) {
-      mid = 500 + (rating - 84) * 84.0;
-    } else if (rating >= 79) {
-      mid = 220 + (rating - 79) * 56.0;
-    } else {
-      mid = 80 + (rating - 72).clamp(0, 10) * 20.0;
-    }
-
-    if (player.role == 'AR') mid *= 1.12;
-    if (player.role == 'WK') mid *= 1.08;
-    if (player.set == 'Marquee') mid *= 1.10;
-    if (!player.overseas) mid *= 1.07;
-    mid *= purseScale;
-
-    final step = rules.currencyMode == 'LAKHS' ? 25 : 10;
-    final rawLow = ((mid * 0.84) / step).round() * step;
-    final rawHigh = ((mid * 1.16) / step).round() * step;
-    final low = rawLow < player.basePrice ? player.basePrice : rawLow;
-    final high = rawHigh <= low ? low + (step * 2) : rawHigh;
-    return (low, high);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final (fairLow, fairHigh) = _calcFairRange();
-    final fmt = AuctionFormatters.formatMoney;
-    final curMode = rules.currencyMode;
-
-    final bool isUnder = currentBid < fairLow;
-    final bool isOver = currentBid > fairHigh;
-    final Color statusColor = isUnder
-        ? const Color(0xFF059669)
-        : isOver
-            ? const Color(0xFFDC2626)
-            : const Color(0xFFD97706);
-    final Color statusBg = isUnder
-        ? const Color(0xFFECFDF5)
-        : isOver
-            ? const Color(0xFFFEF2F2)
-            : const Color(0xFFFFFBEB);
-    final String statusLabel = isUnder
-        ? 'UNDERVALUED'
-        : isOver
-            ? 'OVERPRICED'
-            : 'FAIR VALUE';
-
-    final gaugeMin = player.basePrice.toDouble();
-    final gaugeMax = (fairHigh * 1.25).clamp(gaugeMin + 50, 999999.0);
-    final span = gaugeMax - gaugeMin;
-    final lowFrac = ((fairLow - gaugeMin) / span).clamp(0.05, 0.70);
-    final highFrac = ((fairHigh - gaugeMin) / span).clamp(lowFrac + 0.12, 0.92);
-    final curFrac = ((currentBid - gaugeMin) / span).clamp(0.02, 0.98);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(11, 8, 11, 9),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: statusColor.withOpacity(0.45), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0A1638).withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
+          child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0A1638),
                   borderRadius: BorderRadius.circular(6),
@@ -4946,11 +5221,19 @@ class _AdminFairValueMeter extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.admin_panel_settings_rounded, size: 11, color: Color(0xFFF5B700)),
-                    const SizedBox(width: 3),
+                    Icon(
+                      isAdmin ? Icons.star_rounded : Icons.lightbulb_rounded,
+                      size: 11,
+                      color: const Color(0xFFF5B700),
+                    ),
+                    const SizedBox(width: 2.5),
                     Text(
-                      'ADMIN • ★ ${player.rating}',
-                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A), letterSpacing: 0.3),
+                      isAdmin ? '${player.rating}' : 'TIP',
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFFDE68A),
+                      ),
                     ),
                   ],
                 ),
@@ -4958,81 +5241,39 @@ class _AdminFairValueMeter extends StatelessWidget {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  '${fmt(fairLow, curMode)} – ${fmt(fairHigh, curMode)}',
+                  isAdmin
+                      ? '${fmt(advice.fairLow, cur)}–${fmt(advice.fairHigh, cur)}  •  $maxText'
+                      : 'Safe $maxText',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppFonts.display(size: 12.5, color: const Color(0xFF0F172A)),
+                  style: AppFonts.display(size: 11.5, color: const Color(0xFF0F172A)),
                 ),
               ),
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                 decoration: BoxDecoration(
-                  color: statusBg,
+                  color: softBg,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: statusColor.withOpacity(0.4)),
+                  border: Border.all(color: accent.withOpacity(0.4)),
                 ),
-                child: Text(
-                  statusLabel,
-                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: statusColor, letterSpacing: 0.3),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          LayoutBuilder(
-            builder: (ctx, c) {
-              final w = c.maxWidth;
-              final dotLeft = (w * curFrac - 5).clamp(0.0, (w - 10).clamp(0.0, w));
-              return SizedBox(
-                height: 10,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: SizedBox(
-                        height: 6,
-                        width: w,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: (lowFrac * 100).round().clamp(1, 100),
-                              child: const ColoredBox(color: Color(0xFF10B981)),
-                            ),
-                            Expanded(
-                              flex: ((highFrac - lowFrac) * 100).round().clamp(1, 100),
-                              child: const ColoredBox(color: Color(0xFFF5B700)),
-                            ),
-                            Expanded(
-                              flex: ((1 - highFrac) * 100).round().clamp(1, 100),
-                              child: const ColoredBox(color: Color(0xFFEF4444)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: dotLeft,
-                      child: Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0A1638),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.8),
-                          boxShadow: [
-                            BoxShadow(color: const Color(0xFF0A1638).withOpacity(0.35), blurRadius: 4),
-                          ],
-                        ),
-                      ),
+                    Icon(icon, size: 10.5, color: accent),
+                    const SizedBox(width: 3),
+                    Text(
+                      advice.verdictLabel,
+                      style: TextStyle(fontSize: 8.6, fontWeight: FontWeight.w900, color: accent),
                     ),
                   ],
                 ),
-              );
-            },
+              ),
+              const SizedBox(width: 2),
+              const Icon(Icons.expand_more_rounded, size: 17, color: Color(0xFF64748B)),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
