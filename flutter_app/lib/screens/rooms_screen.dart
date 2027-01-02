@@ -34,6 +34,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
   static const _inkSoft = Color(0xFF334155);
   static const _muted = Color(0xFF64748B);
   static const _border = Color(0xFFE5EAF2);
+  static const _borderStrong = Color(0xFFCBD5E1);
   static const _gold = Color(0xFFF5B700);
   static const _goldDeep = Color(0xFFB45309);
   static const _emerald = Color(0xFF059669);
@@ -67,11 +68,10 @@ class _RoomsScreenState extends State<RoomsScreen> {
       if (_filter == 'COMPLETED' && r.status != 'COMPLETED') return false;
       if (q.isNotEmpty) {
         final matchName = r.name.toLowerCase().contains(q);
-        final matchCode = r.code.toLowerCase().contains(q);
         final matchHost = r.hostName.toLowerCase().contains(q);
         final matchWinner = (r.winnerName ?? '').toLowerCase().contains(q) ||
             (r.winnerTeamCode ?? '').toLowerCase().contains(q);
-        if (!matchName && !matchCode && !matchHost && !matchWinner) return false;
+        if (!matchName && !matchHost && !matchWinner) return false;
       }
       return true;
     }).toList();
@@ -83,16 +83,19 @@ class _RoomsScreenState extends State<RoomsScreen> {
     final liveCount = widget.rooms.where((r) => _isLiveStatus(r.status)).length;
     final lobbyCount = widget.rooms.where((r) => r.status == 'LOBBY').length;
     final doneCount = widget.rooms.where((r) => r.status == 'COMPLETED').length;
+
     final filtered = _filteredRooms;
+    final activeRooms = filtered.where((r) => r.status != 'COMPLETED').toList();
+    final completedRooms = filtered.where((r) => r.status == 'COMPLETED').toList();
 
     return RefreshIndicator(
       color: _navy,
       onRefresh: widget.onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+        padding: const EdgeInsets.fromLTRB(13, 12, 13, 28),
         children: [
-          // ── Sleek Segmented Filter Pill ──
+          // ── Segmented Filter Bar ──
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
@@ -110,19 +113,19 @@ class _RoomsScreenState extends State<RoomsScreen> {
           ),
           const SizedBox(height: 11),
 
-          // ── Search + Compact Host Button ──
+          // ── Search + Host Button ──
           Row(
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 44,
+                  height: 43,
                   child: TextField(
                     controller: _searchCtrl,
                     onChanged: (v) => setState(() => _query = v),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _ink),
                     decoration: InputDecoration(
                       hintText: 'Search room, host or winner...',
-                      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
+                      hintStyle: const TextStyle(fontSize: 12.4, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
                       prefixIcon: const Icon(Icons.search_rounded, size: 19, color: _muted),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
@@ -150,7 +153,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
               ),
               const SizedBox(width: 9),
               SizedBox(
-                height: 44,
+                height: 43,
                 child: FilledButton.icon(
                   onPressed: widget.onHostRoom,
                   style: FilledButton.styleFrom(
@@ -161,57 +164,367 @@ class _RoomsScreenState extends State<RoomsScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                   ),
                   icon: const Icon(Icons.add_rounded, size: 19),
-                  label: const Text(
-                    'Host',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-                  ),
+                  label: const Text('Host', style: TextStyle(fontSize: 12.8, fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
 
-          // ── Quiet Header Row ──
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${filtered.length} ${_filter == 'ALL' ? 'rooms' : '${_filter.toLowerCase()} rooms'}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _muted),
+          if (filtered.isEmpty)
+            _buildEmptyState()
+          else ...[
+            if (activeRooms.isNotEmpty) ...[
+              _buildActiveTable(activeRooms),
+              if (completedRooms.isNotEmpty) const SizedBox(height: 14),
+            ],
+            if (completedRooms.isNotEmpty) _buildCompletedTable(completedRooms),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveTable(List<PublicRoomSummary> rooms) {
+    return _TableShell(
+      child: Column(
+        children: [
+          _tableHeader(const [
+            ('ROOM', 3.4, Alignment.centerLeft),
+            ('TEAMS', 1.3, Alignment.center),
+            ('ENTRY', 1.3, Alignment.center),
+            ('JOIN', 1.9, Alignment.center),
+          ]),
+          for (int i = 0; i < rooms.length; i++) ...[
+            if (i > 0) const Divider(height: 1, thickness: 1, color: _border),
+            _buildActiveRow(rooms[i], tinted: i.isOdd),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveRow(PublicRoomSummary r, {required bool tinted}) {
+    final isLive = _isLiveStatus(r.status);
+    final dotColor = isLive ? _emerald : _blue;
+    final btnBg = isLive ? _emerald : _blue;
+    final btnLabel = isLive ? 'Live' : 'Enter';
+
+    return Material(
+      color: tinted ? const Color(0xFFF6F9FF) : Colors.white,
+      child: InkWell(
+        onTap: () => widget.onOpenRoom(r),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 34,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            r.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 13),
+                      child: Text(
+                        r.hostName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10.6, fontWeight: FontWeight.w600, color: _muted),
+                      ),
+                    ),
+                  ],
                 ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: widget.loading ? null : widget.onRefresh,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              ),
+              Expanded(
+                flex: 13,
+                child: Text(
+                  '${r.humanTeams}/${r.teamsCount}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800, color: _navy),
+                ),
+              ),
+              Expanded(
+                flex: 13,
+                child: Text(
+                  r.entryFee == 0 ? 'Free' : '${r.entryFee} C',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.4,
+                    fontWeight: FontWeight.w900,
+                    color: r.entryFee == 0 ? _emerald : _goldDeep,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 19,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
+                    decoration: BoxDecoration(
+                      color: btnBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (widget.loading)
-                          const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.8, color: _navy))
-                        else
-                          const Icon(Icons.refresh_rounded, size: 14, color: _navy),
-                        const SizedBox(width: 4),
                         Text(
-                          widget.loading ? 'Syncing' : 'Refresh',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _navy),
+                          btnLabel,
+                          style: const TextStyle(fontSize: 10.8, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
+                        const SizedBox(width: 2.5),
+                        const Icon(Icons.arrow_forward_rounded, size: 12, color: Colors.white),
                       ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+        ),
+      ),
+    );
+  }
 
-          if (filtered.isEmpty)
-            _buildEmptyState()
-          else
-            ...filtered.map(_buildRoomCard),
+  Widget _buildCompletedTable(List<PublicRoomSummary> rooms) {
+    return _TableShell(
+      child: Column(
+        children: [
+          _tableHeader(const [
+            ('WINNER', 4.3, Alignment.centerLeft),
+            ('MODE', 2.0, Alignment.center),
+            ('PTS', 1.1, Alignment.center),
+            ('PRIZE', 1.5, Alignment.center),
+          ]),
+          for (int i = 0; i < rooms.length; i++) ...[
+            if (i > 0) const Divider(height: 1, thickness: 1, color: _border),
+            _buildCompletedRow(rooms[i], tinted: i.isOdd),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildCompletedRow(PublicRoomSummary r, {required bool tinted}) {
+    final hasWinner = r.winnerName != null && r.winnerName!.isNotEmpty;
+    final hasAvatar = r.winnerUserId != null && r.winnerUserId!.isNotEmpty && r.winnerAvatarVersion > 0;
+    final avatarUrl = hasAvatar ? AppConfig.userAvatarUrl(r.winnerUserId!, r.winnerAvatarVersion) : null;
+    final teamBg = AuctionFormatters.hexToColor(r.winnerTeamColor, fallback: _navy);
+    final teamFg = AuctionFormatters.hexToColor(r.winnerTeamTextColor, fallback: Colors.white);
+
+    return Material(
+      color: tinted ? const Color(0xFFF6F9FF) : Colors.white,
+      child: InkWell(
+        onTap: () => widget.onOpenRoom(r),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Row(
+            children: [
+              // WINNER: Photo + Name + Team Logo
+              Expanded(
+                flex: 43,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      padding: const EdgeInsets.all(1.8),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [Color(0xFFFDE047), _gold, Color(0xFFD97706)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                      child: ClipOval(
+                        child: Container(
+                          color: Colors.white,
+                          child: hasWinner && avatarUrl != null
+                              ? Image.network(
+                                  avatarUrl,
+                                  width: 36,
+                                  height: 36,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => _winnerInitials(r.winnerName!, teamBg, teamFg),
+                                )
+                              : _winnerInitials(hasWinner ? r.winnerName! : '—', teamBg, teamFg),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            hasWinner ? r.winnerName! : 'No winner',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.2,
+                              fontWeight: FontWeight.w900,
+                              color: _ink,
+                              height: 1.15,
+                            ),
+                          ),
+                          if (r.winnerTeamCode != null && r.winnerTeamCode!.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TeamLogoBadge(
+                                  code: r.winnerTeamCode!,
+                                  hexColor: r.winnerTeamColor ?? '#0E2666',
+                                  textHexColor: r.winnerTeamTextColor ?? '#FFFFFF',
+                                  size: 16,
+                                  roundedCard: true,
+                                ),
+                                const SizedBox(width: 4.5),
+                                Text(
+                                  r.winnerTeamCode!,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: _inkSoft,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // MODE + Team Count
+              Expanded(
+                flex: 20,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      r.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: _inkSoft),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${r.humanTeams}/${r.teamsCount}',
+                      style: const TextStyle(fontSize: 9.8, fontWeight: FontWeight.w700, color: _muted),
+                    ),
+                  ],
+                ),
+              ),
+
+              // PTS
+              Expanded(
+                flex: 11,
+                child: Text(
+                  r.winnerScore != null ? '${r.winnerScore}' : '—',
+                  textAlign: TextAlign.center,
+                  style: AppFonts.display(size: 15, color: _navy),
+                ),
+              ),
+
+              // PRIZE
+              Expanded(
+                flex: 15,
+                child: Center(
+                  child: r.winnerPrize > 0
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 3.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: _emerald.withOpacity(0.28)),
+                          ),
+                          child: Text(
+                            '+${r.winnerPrize} C',
+                            style: const TextStyle(fontSize: 9.6, fontWeight: FontWeight.w900, color: _emerald),
+                          ),
+                        )
+                      : const Text(
+                          '—',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _muted),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tableHeader(List<(String, double, Alignment)> cols) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      decoration: const BoxDecoration(
+        color: _navyDark,
+        border: Border(bottom: BorderSide(color: _gold, width: 2.2)),
+      ),
+      child: Row(
+        children: cols
+            .map(
+              (c) => Expanded(
+                flex: (c.$2 * 10).round(),
+                child: Align(
+                  alignment: c.$3,
+                  child: Text(
+                    c.$1,
+                    style: const TextStyle(
+                      fontSize: 9.6,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      letterSpacing: 0.65,
+                    ),
+                  ),
+                ),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  Widget _winnerInitials(String name, Color bg, Color fg) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [bg, Color.lerp(bg, Colors.black, 0.22)!],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        name == '—' ? '—' : _initials(name),
+        style: AppFonts.display(size: 12.5, color: fg),
       ),
     );
   }
@@ -221,21 +534,21 @@ class _RoomsScreenState extends State<RoomsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _border),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _borderStrong.withOpacity(0.7)),
       ),
       child: Column(
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 50,
+            height: 50,
             decoration: BoxDecoration(
               color: const Color(0xFFEEF2FF),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(15),
             ),
             child: Icon(
               widget.serverOnline == false ? Icons.wifi_off_rounded : Icons.sports_cricket_rounded,
-              size: 25,
+              size: 24,
               color: widget.serverOnline == false ? const Color(0xFFDC2626) : _navy,
             ),
           ),
@@ -262,438 +575,31 @@ class _RoomsScreenState extends State<RoomsScreen> {
       ),
     );
   }
+}
 
-  Widget _buildRoomCard(PublicRoomSummary r) {
-    final isLive = _isLiveStatus(r.status);
-    final isLobby = r.status == 'LOBBY';
-    final isCompleted = r.status == 'COMPLETED';
-    final progress = r.totalPlayers > 0
-        ? (r.soldPlayers / r.totalPlayers).clamp(0.0, 1.0)
-        : 0.0;
+class _TableShell extends StatelessWidget {
+  final Widget child;
+  const _TableShell({required this.child});
 
-    final Color statusColor = isCompleted
-        ? _goldDeep
-        : isLive
-            ? _emerald
-            : isLobby
-                ? _blue
-                : _muted;
-    final Color statusBg = isCompleted
-        ? const Color(0xFFFEF3C7)
-        : isLive
-            ? const Color(0xFFECFDF5)
-            : isLobby
-                ? const Color(0xFFEFF6FF)
-                : const Color(0xFFF1F5F9);
-    final String statusLabel = isCompleted
-        ? 'DONE'
-        : isLive
-            ? (r.status == 'PAUSED' ? 'PAUSED' : 'LIVE')
-            : isLobby
-                ? 'OPEN'
-                : r.status;
-
-    final String actionText = isCompleted
-        ? 'Results'
-        : isLive
-            ? 'Join Live'
-            : isLobby
-                ? 'Enter'
-                : 'Open';
-    final Color actionBg = isCompleted
-        ? _navyDark
-        : isLive
-            ? _emerald
-            : _blue;
-    final Color actionFg = isCompleted ? _gold : Colors.white;
-
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isLive
-              ? _emerald.withOpacity(0.38)
-              : (isCompleted ? const Color(0xFFECE8DC) : _border),
-          width: 1.1,
-        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFCBD5E1).withOpacity(0.75), width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: _navyDark.withOpacity(0.055),
-            blurRadius: 16,
+            color: const Color(0xFF060E27).withOpacity(0.06),
+            blurRadius: 14,
             offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => widget.onOpenRoom(r),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 11),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── 1. Quiet Top Meta Row ──
-                Row(
-                  children: [
-                    Text(
-                      r.name,
-                      style: AppFonts.display(size: 14.5, color: _ink, tabular: false),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      r.code,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: _muted,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                    if (r.liveVoiceEnabled) ...[
-                      const SizedBox(width: 6),
-                      const Icon(Icons.headset_mic_rounded, size: 13.5, color: Color(0xFF0284C7)),
-                    ],
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: statusBg,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 5.5,
-                            height: 5.5,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: statusColor),
-                          ),
-                          const SizedBox(width: 4.5),
-                          Text(
-                            statusLabel,
-                            style: TextStyle(
-                              fontSize: 9.2,
-                              fontWeight: FontWeight.w900,
-                              color: statusColor,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 11),
-
-                // ── 2. Center Body: Champion Spotlight (Completed) OR Live Progress ──
-                if (isCompleted)
-                  _buildWinnerRow(r)
-                else ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Hosted by ${r.hostName}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w700, color: _inkSoft),
-                        ),
-                      ),
-                      if (isLive)
-                        Text(
-                          '${r.soldPlayers}/${r.totalPlayers} sold',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _emerald),
-                        ),
-                    ],
-                  ),
-                  if (isLive) ...[
-                    const SizedBox(height: 7),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        minHeight: 5,
-                        value: progress,
-                        backgroundColor: const Color(0xFFE2E8F0),
-                        valueColor: const AlwaysStoppedAnimation<Color>(_emerald),
-                      ),
-                    ),
-                  ],
-                ],
-
-                const SizedBox(height: 11),
-                const Divider(height: 1, thickness: 1, color: _border),
-                const SizedBox(height: 9),
-
-                // ── 3. Clean Single-Line Footer: Stats + Compact Pill Action ──
-                Row(
-                  children: [
-                    _MiniStat(icon: Icons.groups_rounded, text: '${r.humanTeams}/${r.teamsCount}'),
-                    const SizedBox(width: 11),
-                    _MiniStat(icon: Icons.gavel_rounded, text: '${r.soldPlayers}/${r.totalPlayers}'),
-                    const SizedBox(width: 11),
-                    _MiniStat(
-                      icon: Icons.monetization_on_rounded,
-                      text: r.entryFee == 0 ? 'Free' : '${r.entryFee} C',
-                      color: r.entryFee == 0 ? _emerald : _goldDeep,
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: actionBg,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            actionText,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: actionFg,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(Icons.arrow_forward_rounded, size: 13.5, color: actionFg),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16.8),
+        child: child,
       ),
-    );
-  }
-
-  Widget _buildWinnerRow(PublicRoomSummary r) {
-    final hasWinner = r.winnerName != null && r.winnerName!.isNotEmpty;
-    if (!hasWinner) {
-      return const Row(
-        children: [
-          Icon(Icons.emoji_events_outlined, size: 22, color: _muted),
-          SizedBox(width: 10),
-          Text(
-            'Auction completed',
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _muted),
-          ),
-        ],
-      );
-    }
-
-    final hasAvatar = r.winnerUserId != null && r.winnerUserId!.isNotEmpty && r.winnerAvatarVersion > 0;
-    final avatarUrl = hasAvatar ? AppConfig.userAvatarUrl(r.winnerUserId!, r.winnerAvatarVersion) : null;
-    final teamBg = AuctionFormatters.hexToColor(r.winnerTeamColor, fallback: _navy);
-    final teamFg = AuctionFormatters.hexToColor(r.winnerTeamTextColor, fallback: Colors.white);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // Winner Portrait with crisp thin gold ring + tiny trophy dot
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              padding: const EdgeInsets.all(2.2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFDE047), _gold, Color(0xFFD97706)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: _gold.withOpacity(0.32),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: ClipOval(
-                child: Container(
-                  color: Colors.white,
-                  child: avatarUrl != null
-                      ? Image.network(
-                          avatarUrl,
-                          width: 49,
-                          height: 49,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _winnerInitials(r.winnerName!, teamBg, teamFg),
-                        )
-                      : _winnerInitials(r.winnerName!, teamBg, teamFg),
-                ),
-              ),
-            ),
-            Positioned(
-              right: -2,
-              bottom: -2,
-              child: Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: _gold,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: const Icon(Icons.emoji_events_rounded, size: 10.5, color: _navyDark),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(width: 12),
-
-        // Winner Name, Team Logo & Host
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'WINNER',
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                  color: _goldDeep,
-                  letterSpacing: 0.9,
-                  height: 1.0,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                r.winnerName!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppFonts.display(size: 17.5, color: _ink, tabular: false, height: 1.15),
-              ),
-              const SizedBox(height: 3.5),
-              Row(
-                children: [
-                  if (r.winnerTeamCode != null && r.winnerTeamCode!.isNotEmpty) ...[
-                    TeamLogoBadge(
-                      code: r.winnerTeamCode!,
-                      hexColor: r.winnerTeamColor ?? '#0E2666',
-                      textHexColor: r.winnerTeamTextColor ?? '#FFFFFF',
-                      size: 18,
-                      roundedCard: true,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      r.winnerTeamCode!,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: _inkSoft),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 5),
-                      child: Text('•', style: TextStyle(fontSize: 10, color: _muted)),
-                    ),
-                  ],
-                  Expanded(
-                    child: Text(
-                      'Host: ${r.hostName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _muted),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-
-        // Clean Typographic Score + Prize
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (r.winnerScore != null)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    '${r.winnerScore}',
-                    style: AppFonts.display(size: 21, color: _navy, height: 1.0),
-                  ),
-                  const SizedBox(width: 2.5),
-                  const Text(
-                    'PTS',
-                    style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: _muted, letterSpacing: 0.4),
-                  ),
-                ],
-              ),
-            if (r.winnerPrize > 0) ...[
-              const SizedBox(height: 3.5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 2.5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: _emerald.withOpacity(0.28)),
-                ),
-                child: Text(
-                  '+${r.winnerPrize} C',
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: _emerald),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _winnerInitials(String name, Color bg, Color fg) {
-    return Container(
-      width: 49,
-      height: 49,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [bg, Color.lerp(bg, Colors.black, 0.22)!],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        _initials(name),
-        style: AppFonts.display(size: 17, color: fg),
-      ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final Color? color;
-  const _MiniStat({required this.icon, required this.text, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = color ?? const Color(0xFF475569);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 13.5, color: color ?? const Color(0xFF94A3B8)),
-        const SizedBox(width: 3.5),
-        Text(
-          text,
-          style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800, color: c),
-        ),
-      ],
     );
   }
 }
