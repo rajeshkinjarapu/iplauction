@@ -459,13 +459,13 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // 1. Format Selector Card (Balanced 2x2 Grid: 5-Sprint beside Local Team!)
+                  // 1. Format Selector Card (Vibrant Colourful 2x2 Gradient Grid!)
                   _SectionCard(
                     icon: Icons.style_rounded,
                     iconBg: const Color(0xFFFEF3C7),
                     iconColor: const Color(0xFFB45309),
                     title: 'Auction Format',
-                    subtitle: 'Choose an IPL format or create a Local Team tournament',
+                    subtitle: 'Pick your game mode',
                     child: Column(
                       children: [
                         Row(
@@ -477,10 +477,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 title: 'IPL Mega',
                                 accent: const Color(0xFFD97706),
                                 softBg: const Color(0xFFFFFBEB),
+                                gradientColors: const [Color(0xFFF59E0B), Color(0xFFD97706), Color(0xFFB45309)],
                                 onTap: () => _switchMode('MEGA'),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 11),
                             Expanded(
                               child: _FormatTile(
                                 selected: _mode == 'CLASSIC_11',
@@ -488,12 +489,13 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 title: '11-Classic',
                                 accent: const Color(0xFF7C3AED),
                                 softBg: const Color(0xFFF5F3FF),
+                                gradientColors: const [Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFF5B21B6)],
                                 onTap: () => _switchMode('CLASSIC_11'),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 11),
                         Row(
                           children: [
                             Expanded(
@@ -501,12 +503,13 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 selected: _mode == 'SPRINT_5',
                                 icon: Icons.bolt_rounded,
                                 title: '5-Sprint',
-                                accent: const Color(0xFFDC2626),
-                                softBg: const Color(0xFFFEF2F2),
+                                accent: const Color(0xFFE11D48),
+                                softBg: const Color(0xFFFFF1F2),
+                                gradientColors: const [Color(0xFFF43F5E), Color(0xFFE11D48), Color(0xFFBE123C)],
                                 onTap: () => _switchMode('SPRINT_5'),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 11),
                             Expanded(
                               child: _FormatTile(
                                 selected: _mode == 'CUSTOM',
@@ -514,6 +517,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 title: 'Local Team',
                                 accent: _emerald,
                                 softBg: const Color(0xFFECFDF5),
+                                gradientColors: const [Color(0xFF10B981), Color(0xFF059669), Color(0xFF047857)],
                                 onTap: () => _switchMode('CUSTOM'),
                               ),
                             ),
@@ -528,9 +532,9 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                   _SectionCard(
                     icon: Icons.timer_rounded,
                     iconBg: const Color(0xFFEEF2FF),
-                    iconColor: _navy,
-                    title: 'Bid Timer & Retention',
-                    subtitle: 'Room name & squad rules are auto-set by your format',
+                    iconColor: const Color(0xFF2563EB),
+                    title: 'Bid Timer & Entry',
+                    subtitle: 'Auto-tuned rules for your format',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -538,7 +542,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           'Bid Timer',
                           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _muted),
                         ),
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
@@ -547,20 +551,22 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 icon: Icons.bolt_rounded,
                                 title: '5 Seconds',
                                 desc: 'Fast Blitz Auction',
-                                accent: const Color(0xFFDC2626),
-                                softBg: const Color(0xFFFEF2F2),
+                                accent: const Color(0xFFE11D48),
+                                softBg: const Color(0xFFFFF1F2),
+                                gradientColors: const [Color(0xFFF43F5E), Color(0xFFE11D48), Color(0xFFBE123C)],
                                 onTap: () => setState(() => _timerSeconds = 5),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 11),
                             Expanded(
                               child: _FormatTile(
                                 selected: _timerSeconds == 10,
                                 icon: Icons.timer_rounded,
                                 title: '10 Seconds',
                                 desc: 'Standard Live Pace',
-                                accent: _navy,
-                                softBg: const Color(0xFFEEF2FF),
+                                accent: const Color(0xFF2563EB),
+                                softBg: const Color(0xFFEFF6FF),
+                                gradientColors: const [Color(0xFF3B82F6), Color(0xFF2563EB), Color(0xFF1D4ED8)],
                                 onTap: () => setState(() => _timerSeconds = 10),
                               ),
                             ),
@@ -676,10 +682,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                   desc: 'Keep $_retainCount star cores',
                                   accent: const Color(0xFF059669),
                                   softBg: const Color(0xFFECFDF5),
+                                  gradientColors: const [Color(0xFF10B981), Color(0xFF059669), Color(0xFF047857)],
                                   onTap: () => setState(() => _retainPlayers = true),
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 11),
                               Expanded(
                                 child: _FormatTile(
                                   selected: !_retainPlayers,
@@ -688,6 +695,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                   desc: 'Everyone from scratch',
                                   accent: const Color(0xFF7C3AED),
                                   softBg: const Color(0xFFF5F3FF),
+                                  gradientColors: const [Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFF5B21B6)],
                                   onTap: () => setState(() => _retainPlayers = false),
                                 ),
                               ),
@@ -991,6 +999,7 @@ class _FormatTile extends StatelessWidget {
   final String? desc;
   final Color accent;
   final Color softBg;
+  final List<Color>? gradientColors;
   final VoidCallback onTap;
 
   const _FormatTile({
@@ -1000,11 +1009,156 @@ class _FormatTile extends StatelessWidget {
     this.desc,
     required this.accent,
     required this.softBg,
+    this.gradientColors,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hasGrad = gradientColors != null && gradientColors!.length >= 2;
+    if (hasGrad) {
+      final colors = gradientColors!;
+      final cardColors = selected
+          ? colors
+          : colors.map((c) => Color.lerp(c, Colors.white, 0.22)!).toList();
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: cardColors,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: selected ? const Color(0xFFFDE047) : Colors.white.withOpacity(0.4),
+                width: selected ? 2.6 : 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.first.withOpacity(selected ? 0.45 : 0.20),
+                  blurRadius: selected ? 18 : 10,
+                  offset: Offset(0, selected ? 7 : 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -20,
+                    top: -20,
+                    child: Container(
+                      width: 78,
+                      height: 78,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withOpacity(selected ? 0.22 : 0.14),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: -24,
+                    bottom: -24,
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.black.withOpacity(0.08),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(13),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(selected ? 0.28 : 0.22),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.white.withOpacity(0.32)),
+                              ),
+                              child: Icon(icon, size: 20, color: Colors.white),
+                            ),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: selected
+                                  ? Container(
+                                      key: const ValueKey('on'),
+                                      padding: const EdgeInsets.all(3.5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withOpacity(0.22),
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Icon(Icons.check_rounded, size: 12.5, color: colors.last),
+                                    )
+                                  : Container(
+                                      key: const ValueKey('off'),
+                                      width: 20,
+                                      height: 20,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white.withOpacity(0.55), width: 1.5),
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 11),
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.display(
+                            size: 14.5,
+                            color: Colors.white,
+                            tabular: false,
+                          ),
+                        ),
+                        if (desc != null && desc!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            desc!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white.withOpacity(0.90),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: onTap,
@@ -1139,7 +1293,7 @@ class _ToggleRow extends StatelessWidget {
           ),
           Switch(
             value: value,
-            activeColor: Colors.white,
+            activeThumbColor: Colors.white,
             activeTrackColor: const Color(0xFF0E2666),
             onChanged: onChanged,
           ),
