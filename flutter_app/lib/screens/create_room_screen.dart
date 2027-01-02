@@ -475,7 +475,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 selected: _mode == 'MEGA',
                                 icon: Icons.emoji_events_rounded,
                                 title: 'IPL Mega',
-                                desc: '₹120 Cr • 15–18 • 8 OS',
                                 accent: const Color(0xFFD97706),
                                 softBg: const Color(0xFFFFFBEB),
                                 onTap: () => _switchMode('MEGA'),
@@ -487,7 +486,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 selected: _mode == 'CLASSIC_11',
                                 icon: Icons.star_rounded,
                                 title: '11-Classic',
-                                desc: '₹90 Cr • Playing XI',
                                 accent: const Color(0xFF7C3AED),
                                 softBg: const Color(0xFFF5F3FF),
                                 onTap: () => _switchMode('CLASSIC_11'),
@@ -503,7 +501,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 selected: _mode == 'SPRINT_5',
                                 icon: Icons.bolt_rounded,
                                 title: '5-Sprint',
-                                desc: '₹60 Cr • Blitz Mode',
                                 accent: const Color(0xFFDC2626),
                                 softBg: const Color(0xFFFEF2F2),
                                 onTap: () => _switchMode('SPRINT_5'),
@@ -515,7 +512,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 selected: _mode == 'CUSTOM',
                                 icon: Icons.groups_rounded,
                                 title: 'Local Team',
-                                desc: 'Custom Teams & Pts',
                                 accent: _emerald,
                                 softBg: const Color(0xFFECFDF5),
                                 onTap: () => _switchMode('CUSTOM'),
@@ -992,7 +988,7 @@ class _FormatTile extends StatelessWidget {
   final bool selected;
   final IconData icon;
   final String title;
-  final String desc;
+  final String? desc;
   final Color accent;
   final Color softBg;
   final VoidCallback onTap;
@@ -1001,7 +997,7 @@ class _FormatTile extends StatelessWidget {
     required this.selected,
     required this.icon,
     required this.title,
-    required this.desc,
+    this.desc,
     required this.accent,
     required this.softBg,
     required this.onTap,
@@ -1084,13 +1080,15 @@ class _FormatTile extends StatelessWidget {
                 tabular: false,
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              desc,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
-            ),
+            if (desc != null && desc!.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                desc!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+              ),
+            ],
           ],
         ),
       ),
