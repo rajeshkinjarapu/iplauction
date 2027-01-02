@@ -5,6 +5,10 @@ import 'package:permission_handler/permission_handler.dart';
 import 'socket_service.dart';
 
 class AgoraVoiceService {
+  static final AgoraVoiceService instance = AgoraVoiceService._internal();
+  factory AgoraVoiceService() => instance;
+  AgoraVoiceService._internal();
+
   // Single shared native engine — Agora Android SDK is a process-wide singleton!
   static RtcEngine? _sharedEngine;
   static String? _sharedAppId;

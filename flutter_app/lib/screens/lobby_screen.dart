@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../config/app_config.dart';
 import '../config/app_fonts.dart';
 import '../models/auction_models.dart';
+import '../services/agora_voice_service.dart';
 import '../services/socket_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/team_logo_badge.dart';
@@ -28,21 +29,58 @@ class _LobbyScreenState extends State<LobbyScreen> {
   static const _emerald = Color(0xFF059669);
 
   final SocketService _socket = SocketService();
+  final AgoraVoiceService _agoraVoice = AgoraVoiceService.instance;
+  bool _autoVoiceTriggered = false;
   AuctionRoomSnapshot? _room;
   bool _connected = false;
   bool _navigatedToArena = false;
   bool _rulesShown = false; // Winning Rules page opened once after team selection
   int _tabIndex = 0; // 0 = Franchises, 1 = Joined Players
 
+  void _onVoiceState() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _tryAutoJoinVoice(AuctionRoomSnapshot snap) async {
+    if (_autoVoiceTriggered) return;
+    if (!snap.liveVoiceEnabled || snap.status == 'COMPLETED') return;
+    if (!AppConfig.canUseLiveVoice || !AppConfig.autoJoinVoice) return;
+    if (_agoraVoice.joined || _agoraVoice.joining) {
+      _autoVoiceTriggered = true;
+      return;
+    }
+    _autoVoiceTriggered = true;
+    await _agoraVoice.joinRoom(snap.code);
+  }
+
+  Future<void> _onLobbyVoiceTap() async {
+    final r = _room;
+    if (r == null || !r.liveVoiceEnabled) return;
+    if (_agoraVoice.joined) {
+      await _agoraVoice.toggleMute();
+    } else if (!_agoraVoice.joining) {
+      final err = await _agoraVoice.joinRoom(r.code);
+      if (err != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(err), backgroundColor: const Color(0xFFDC2626)),
+        );
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _agoraVoice.onStateChanged = _onVoiceState;
     _socket.onConnectionChange = (ok) {
       if (mounted) setState(() => _connected = ok);
     };
     _socket.onRoomState = (snap) {
       if (!mounted) return;
       setState(() => _room = snap);
+
+      // Start Live Voice immediately in Lobby right after entering room code!
+      _tryAutoJoinVoice(snap);
 
       // Show the mode-specific Telugu buying guide once, right after this player claims a team
       final myTeam = snap.teams.cast<AuctionTeam?>().firstWhere(
@@ -139,6 +177,14 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
   @override
   void dispose() {
+    if (identical(_agoraVoice.onStateChanged, _onVoiceState)) {
+      _agoraVoice.onStateChanged = null;
+    }
+    // Keep the live call connected when moving smoothly into AuctionRoomScreen!
+    // Only leave the voice channel if the user exits Lobby back to Home.
+    if (!_navigatedToArena && (_agoraVoice.joined || _agoraVoice.joining)) {
+      _agoraVoice.leave();
+    }
     _socket.onConnectionChange = null;
     _socket.onRoomState = null;
     _socket.onRoomDeleted = null;
@@ -202,6 +248,57 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
                       ),
                     ),
+                    if (r != null && r.liveVoiceEnabled && r.status != 'COMPLETED') ...[
+                      InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: _onLobbyVoiceTap,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: _agoraVoice.joined
+                                ? (_agoraVoice.muted
+                                    ? const Color(0xFFDC2626).withOpacity(0.28)
+                                    : const Color(0xFF059669).withOpacity(0.28))
+                                : Colors.white.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: _agoraVoice.joined
+                                  ? (_agoraVoice.muted ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7))
+                                  : _gold.withOpacity(0.55),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _agoraVoice.joined
+                                    ? (_agoraVoice.muted ? Icons.mic_off_rounded : Icons.mic_rounded)
+                                    : Icons.headset_mic_rounded,
+                                size: 15,
+                                color: _agoraVoice.joined
+                                    ? (_agoraVoice.muted ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7))
+                                    : Colors.white,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                _agoraVoice.joining
+                                    ? 'JOIN...'
+                                    : _agoraVoice.joined
+                                        ? (_agoraVoice.muted ? 'MUTED' : '${_agoraVoice.participantCount} LIVE')
+                                        : 'VOICE',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
                     if (isHost)
                       PopupMenuButton<String>(
                         color: Colors.white,
