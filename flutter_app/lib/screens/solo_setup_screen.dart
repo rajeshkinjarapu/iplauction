@@ -151,20 +151,16 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
                           itemBuilder: (_, idx) {
                             final m = _soloModes[idx];
                             final active = _selectedMode == m.id;
-                            final accent = m.id == 'MINI'
-                                ? const Color(0xFF2563EB)
-                                : m.id == 'CLASSIC_11'
-                                    ? const Color(0xFF7C3AED)
-                                    : m.id == 'SPRINT_5'
-                                        ? const Color(0xFFDC2626)
-                                        : const Color(0xFFD97706);
-                            final bg = m.id == 'MINI'
-                                ? const Color(0xFFEFF6FF)
-                                : m.id == 'CLASSIC_11'
-                                    ? const Color(0xFFF5F3FF)
-                                    : m.id == 'SPRINT_5'
-                                        ? const Color(0xFFFEF2F2)
-                                        : const Color(0xFFFFFBEB);
+                            final accent = m.id == 'CLASSIC_11'
+                                ? const Color(0xFF7C3AED)
+                                : m.id == 'SPRINT_5'
+                                    ? const Color(0xFFDC2626)
+                                    : const Color(0xFFD97706);
+                            final bg = m.id == 'CLASSIC_11'
+                                ? const Color(0xFFF5F3FF)
+                                : m.id == 'SPRINT_5'
+                                    ? const Color(0xFFFEF2F2)
+                                    : const Color(0xFFFFFBEB);
                             return InkWell(
                               borderRadius: BorderRadius.circular(16),
                               onTap: () => setState(() => _selectedMode = m.id),

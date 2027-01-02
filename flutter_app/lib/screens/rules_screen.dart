@@ -130,20 +130,12 @@ class RulesScreen extends StatelessWidget {
                   tint: false,
                 ),
                 _formatTableRow(
-                  mode: 'Mini 2027',
-                  tag: '3 Retained • ₹77 Cr Left',
-                  purse: '₹120 Cr',
-                  squad: '15–18',
-                  os: '8 OS',
-                  tint: true,
-                ),
-                _formatTableRow(
                   mode: '11-Classic',
                   tag: '3 Retained • ₹47 Cr Left',
                   purse: '₹90 Cr',
                   squad: '11 Exact',
                   os: '4 OS',
-                  tint: false,
+                  tint: true,
                 ),
                 _formatTableRow(
                   mode: '5-Sprint',
@@ -151,7 +143,7 @@ class RulesScreen extends StatelessWidget {
                   purse: '₹60 Cr',
                   squad: '5 Exact',
                   os: '2 OS',
-                  tint: true,
+                  tint: false,
                 ),
                 _formatTableRow(
                   mode: 'Local Cup',

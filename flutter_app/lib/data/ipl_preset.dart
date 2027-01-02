@@ -48,16 +48,6 @@ class IplPreset {
       currencyMode: 'LAKHS',
     ),
     AuctionModePreset(
-      id: 'MINI',
-      label: 'Mini 2027',
-      shortDesc: '₹120 Cr • 3 Retained • ₹77 Cr Left',
-      purse: 12000,
-      minSquad: 15,
-      maxSquad: 18,
-      maxOverseas: 8,
-      currencyMode: 'LAKHS',
-    ),
-    AuctionModePreset(
       id: 'CLASSIC_11',
       label: '11-Classic',
       shortDesc: '₹90 Cr • 3 Retained • ₹47 Cr Left',
@@ -89,7 +79,7 @@ class IplPreset {
     ),
   ];
 
-  // Fixed 3 retained players per team for MINI 2027 mode (₹18 + ₹14 + ₹11 = ₹43 Cr deducted from ₹120 Cr -> ₹77 Cr left)
+  // Fixed 3 retained players per team (₹18 + ₹14 + ₹11 = ₹43 Cr deducted from ₹120 Cr -> ₹77 Cr left)
   static const Map<String, List<(String, int)>> miniRetentions = {
     'RCB': [('Virat Kohli', 1800), ('Rajat Patidar', 1400), ('Josh Hazlewood', 1100)],
     'PBKS': [('Shreyas Iyer', 1800), ('Hardik Pandya', 1400), ('Marcus Stoinis', 1100)],

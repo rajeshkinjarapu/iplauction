@@ -13,7 +13,6 @@ const TEAM_SLOGANS = {
 
 const MODE_CONFIGS = {
   MEGA: { label: 'IPL Mega Auction', purse: 12000, minSquad: 15, maxSquad: 18, maxOverseas: 8, currencyMode: 'LAKHS' },
-  MINI: { label: 'IPL Mini 2027', purse: 12000, minSquad: 15, maxSquad: 18, maxOverseas: 8, currencyMode: 'LAKHS' },
   CLASSIC_11: { label: '11-Player Classic', purse: 9000, minSquad: 11, maxSquad: 11, maxOverseas: 4, currencyMode: 'LAKHS' },
   SPRINT_5: { label: '5-Player Sprint', purse: 6000, minSquad: 5, maxSquad: 5, maxOverseas: 2, currencyMode: 'LAKHS' },
   CUSTOM: { label: 'Local Tournament', purse: 5000, minSquad: 6, maxSquad: 15, maxOverseas: 15, currencyMode: 'POINTS' },
@@ -269,7 +268,7 @@ const IPL_PLAYERS = [
   { name: 'Ricky Bhui', role: 'BAT', country: 'India', overseas: false, basePrice: 50, set: 'Batters', rating: 78, stats: { m: 45, r: 1119, sr: 147.0 }, traits: ['Captain', 'Anchor'] },
 ];
 
-// Fixed 3 retained players per team for MINI 2027 mode (₹18 + ₹14 + ₹11 = ₹43 Cr deducted from ₹120 Cr -> ₹77 Cr left)
+// Fixed 3 retained players per team (₹18 + ₹14 + ₹11 = ₹43 Cr deducted from ₹120 Cr -> ₹77 Cr left)
 const MINI_RETENTIONS = {
   RCB: [
     { name: 'Virat Kohli', price: 1800 },

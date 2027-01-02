@@ -356,22 +356,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: _FormatTile(
-                                selected: _mode == 'MINI',
-                                icon: Icons.shield_rounded,
-                                title: 'Mini 2027',
-                                desc: '₹130 Cr • 15–18 • Retentions',
-                                accent: const Color(0xFF2563EB),
-                                softBg: const Color(0xFFEFF6FF),
-                                onTap: () => _switchMode('MINI'),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _FormatTile(
                                 selected: _mode == 'CLASSIC_11',
                                 icon: Icons.star_rounded,
                                 title: '11-Classic',
@@ -381,19 +365,17 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 onTap: () => _switchMode('CLASSIC_11'),
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _FormatTile(
-                                selected: _mode == 'SPRINT_5',
-                                icon: Icons.bolt_rounded,
-                                title: '5-Sprint',
-                                desc: '₹60 Cr • Blitz Mode',
-                                accent: const Color(0xFFDC2626),
-                                softBg: const Color(0xFFFEF2F2),
-                                onTap: () => _switchMode('SPRINT_5'),
-                              ),
-                            ),
                           ],
+                        ),
+                        const SizedBox(height: 10),
+                        _FormatTile(
+                          selected: _mode == 'SPRINT_5',
+                          icon: Icons.bolt_rounded,
+                          title: '5-Sprint',
+                          desc: '₹60 Cr • Blitz Mode',
+                          accent: const Color(0xFFDC2626),
+                          softBg: const Color(0xFFFEF2F2),
+                          onTap: () => _switchMode('SPRINT_5'),
                         ),
                         const SizedBox(height: 10),
                         InkWell(
