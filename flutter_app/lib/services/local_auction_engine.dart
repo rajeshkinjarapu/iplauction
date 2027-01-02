@@ -736,7 +736,8 @@ class LocalAuctionEngine {
       chemistryScore += count >= rules.minSquad ? 20 : ((count / max(1, rules.minSquad)) * 20).round();
       chemistryScore = min(100, chemistryScore);
 
-      final qualified = count >= rules.minSquad;
+      final hasMinSquad = count >= rules.minSquad;
+      final qualified = hasMinSquad && hasCaptain;
       // Leftover purse gives 0 bonus points (prevents cheap-player hoarding); used ONLY as tie-breaker!
       const purseBonus = 0;
 
@@ -758,10 +759,13 @@ class LocalAuctionEngine {
       if (count == 0) {
         title = 'No Players Drafted';
         verdict = 'Draft players to see your grade.';
-      } else if (!qualified) {
+      } else if (!hasMinSquad) {
         title = 'Incomplete Squad';
         final need = rules.minSquad - count;
         verdict = 'Needs $need more player${need == 1 ? '' : 's'} (min ${rules.minSquad}) to qualify for the winner ranking.';
+      } else if (!hasCaptain) {
+        title = 'No Captain (Disqualified)';
+        verdict = 'Must draft at least 1 Captain to qualify for the winner ranking and prizes.';
       } else if (hasDeath && hasPowerplay && hasFinisher && hasSpinner && overall >= 84) {
         title = 'Complete Phase XI';
         verdict = 'Powerplay, spin, finishers & death bowling all covered!';
@@ -810,6 +814,7 @@ class LocalAuctionEngine {
         hasPowerplay: hasPowerplay,
         hasSpinner: hasSpinner,
         hasFinisher: hasFinisher,
+        hasCaptain: hasCaptain,
         qualified: qualified,
       );
     }).toList();

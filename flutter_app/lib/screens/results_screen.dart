@@ -416,7 +416,9 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                       Text(
                         evals.first.qualified
                             ? 'Grade ${evals.first.grade} • Score ${evals.first.overallScore}/100 • ${evals.first.title}'
-                            : 'Min ${_snap.rules.minSquad} players required • Current: ${evals.first.playerCount}',
+                            : evals.first.playerCount < _snap.rules.minSquad
+                                ? 'Min ${_snap.rules.minSquad} players & 1 Captain required • Current: ${evals.first.playerCount}'
+                                : 'Disqualified: Must draft at least 1 Captain to qualify',
                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.black87),
                       ),
                     ],
@@ -500,9 +502,9 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(color: const Color(0xFFFCA5A5)),
                                   ),
-                                  child: const Text(
-                                    'INCOMPLETE',
-                                    style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFDC2626)),
+                                  child: Text(
+                                    e.playerCount < _snap.rules.minSquad ? 'INCOMPLETE' : 'NO CAPTAIN',
+                                    style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFDC2626)),
                                   ),
                                 ),
                               ],

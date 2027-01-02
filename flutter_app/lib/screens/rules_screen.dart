@@ -404,7 +404,7 @@ class RulesScreen extends StatelessWidget {
               const _InfoStrip(
                 icon: Icons.balance_rounded,
                 accent: _purple,
-                text: 'Tie-Breaker: Qualified Squad → Total Score → Purse Left → Avg Rating. Smartest spender wins the Moneyball Master award!',
+                text: 'Mandatory Captain: Every team must have at least 1 Captain or it is disqualified! Tie-Breaker: Qualified → Total Score → Purse Left → Avg Rating.',
               ),
             ],
           ),
@@ -499,7 +499,7 @@ class RulesScreen extends StatelessWidget {
               const _InfoStrip(
                 icon: Icons.verified_user_rounded,
                 accent: _emerald,
-                text: 'Only squads meeting min size qualify for prizes. Cancelled rooms or 0 qualified squads receive a 100% auto-refund.',
+                text: 'Only squads meeting min size + at least 1 Captain qualify for prizes. Cancelled rooms or 0 qualified squads receive a 100% auto-refund.',
               ),
             ],
           ),

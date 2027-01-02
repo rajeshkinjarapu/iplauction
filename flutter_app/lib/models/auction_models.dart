@@ -386,6 +386,7 @@ class SquadEvaluation {
   final bool hasPowerplay;
   final bool hasSpinner;
   final bool hasFinisher;
+  final bool hasCaptain;
   final bool qualified;
 
   const SquadEvaluation({
@@ -420,6 +421,7 @@ class SquadEvaluation {
     this.hasPowerplay = false,
     this.hasSpinner = false,
     this.hasFinisher = false,
+    this.hasCaptain = true,
     this.qualified = true,
   });
 
@@ -455,6 +457,7 @@ class SquadEvaluation {
         hasPowerplay: j['hasPowerplay'] == true,
         hasSpinner: j['hasSpinner'] == true,
         hasFinisher: j['hasFinisher'] == true,
+        hasCaptain: j['hasCaptain'] != false,
         qualified: j['qualified'] != false,
       );
 }

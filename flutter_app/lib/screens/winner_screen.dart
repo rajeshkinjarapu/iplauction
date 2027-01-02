@@ -65,7 +65,7 @@ class _WinnerScreenState extends State<WinnerScreen> {
         buf.writeln('Title: ${w.title}');
         if (w.slogan.isNotEmpty) buf.writeln('#${w.slogan.replaceAll(' ', '')}');
       } else {
-        buf.writeln('⚠️ No team met the minimum squad size (${r.rules.minSquad} players).');
+        buf.writeln('⚠️ No team met the qualification rule (min ${r.rules.minSquad} players + at least 1 Captain).');
       }
       buf.writeln('');
       buf.writeln('📊 *Final Standings:*');
@@ -78,7 +78,11 @@ class _WinnerScreenState extends State<WinnerScreen> {
                 : i == 2 && e.qualified
                     ? '🥉'
                     : '${i + 1}.';
-        final status = e.qualified ? '${e.grade} • ${e.overallScore}/100' : 'Incomplete (${e.playerCount}/${r.rules.minSquad})';
+        final status = e.qualified
+            ? '${e.grade} • ${e.overallScore}/100'
+            : e.playerCount < r.rules.minSquad
+                ? 'Incomplete (${e.playerCount}/${r.rules.minSquad})'
+                : 'DQ (No Captain)';
         buf.writeln('$medal ${e.code} (${e.ownerName}) — $status');
       }
     }

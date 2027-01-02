@@ -204,7 +204,8 @@ function computeEvaluations(room) {
       chemistryScore += count >= minReq ? 20 : Math.round((count / Math.max(1, minReq)) * 20);
       chemistryScore = Math.min(100, chemistryScore);
 
-      const qualified = count >= minReq;
+      const hasMinSquad = count >= minReq;
+      const qualified = hasMinSquad && hasCaptain;
       // Leftover purse gives 0 bonus points (prevents cheap-player hoarding); used ONLY as tie-breaker!
       const purseBonus = 0;
 
@@ -225,9 +226,12 @@ function computeEvaluations(room) {
       if (count === 0) {
         title = 'No Players Drafted';
         verdict = 'Draft players to receive a tactical squad grade.';
-      } else if (!qualified) {
+      } else if (!hasMinSquad) {
         title = 'Incomplete Squad';
         verdict = `Needs ${minReq - count} more player${minReq - count === 1 ? '' : 's'} (min ${minReq}) to qualify for the winner ranking.`;
+      } else if (!hasCaptain) {
+        title = 'No Captain (Disqualified)';
+        verdict = 'Must draft at least 1 Captain to qualify for the winner ranking and prizes.';
       } else if (hasDeath && hasPowerplay && hasFinisher && hasSpinner && overallScore >= 84) {
         title = 'Complete Phase XI';
         verdict = 'Covers powerplay strikes, middle-overs spin, finishers & death bowling.';
@@ -279,6 +283,7 @@ function computeEvaluations(room) {
         hasPowerplay,
         hasSpinner,
         hasFinisher,
+        hasCaptain,
         qualified,
       };
     })
@@ -1087,10 +1092,22 @@ function scalePoolForTeams(room) {
       (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)
     );
 
-  // Always keep top-rated Marquee players first so star power is guaranteed even in 2-team lobbies
+  // Always keep top-rated Marquee players AND enough Captains so every team can meet the mandatory Captain rule
   const marquee = sortByRatingDesc(pending.filter((p) => p.set === 'Marquee'));
-  const nonMarquee = pending.filter((p) => p.set !== 'Marquee');
+  const chosenIds = new Set(marquee.slice(0, needPending).map((p) => p.id));
   const chosenPending = marquee.slice(0, needPending);
+  const captainCountInMarquee = chosenPending.filter((p) => hasTrait([p], 'captain')).length;
+  const needCaptains = Math.max(0, room.teams.length - captainCountInMarquee);
+  if (needCaptains > 0 && chosenPending.length < needPending) {
+    const extraCaps = sortByRatingDesc(
+      pending.filter((p) => !chosenIds.has(p.id) && hasTrait([p], 'captain'))
+    ).slice(0, Math.min(needCaptains, needPending - chosenPending.length));
+    for (const c of extraCaps) {
+      chosenPending.push(c);
+      chosenIds.add(c.id);
+    }
+  }
+  const nonMarquee = pending.filter((p) => !chosenIds.has(p.id));
   const remainingSlots = Math.max(0, needPending - chosenPending.length);
 
   if (remainingSlots > 0 && nonMarquee.length > 0) {

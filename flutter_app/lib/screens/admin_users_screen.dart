@@ -6,6 +6,7 @@ import '../config/app_config.dart';
 import '../data/ipl_preset.dart';
 import '../models/auction_models.dart';
 import '../services/socket_service.dart';
+import 'admin_best_teams_screen.dart';
 
 class AdminUsersScreen extends StatefulWidget {
   const AdminUsersScreen({super.key});
@@ -805,9 +806,27 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
-                      child: Text('Users & Coins Admin', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                      child: Text(
+                        'Users & Coins Admin',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white, fontSize: 17.5, fontWeight: FontWeight.w900),
+                      ),
                     ),
-                    IconButton(icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24), onPressed: _loadAll),
+                    IconButton(
+                      tooltip: 'Best Winning Teams',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.emoji_events_rounded, color: _gold, size: 23),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AdminBestTeamsScreen()),
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 23),
+                      onPressed: _loadAll,
+                    ),
                   ],
                 ),
               ),

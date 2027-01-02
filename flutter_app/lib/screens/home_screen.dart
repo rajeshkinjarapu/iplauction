@@ -6,6 +6,7 @@ import '../config/app_fonts.dart';
 import '../models/auction_models.dart';
 import '../services/socket_service.dart';
 import '../widgets/app_logo_badge.dart';
+import 'admin_best_teams_screen.dart';
 import 'admin_users_screen.dart';
 import 'create_room_screen.dart';
 import 'lobby_screen.dart';
@@ -1019,6 +1020,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const AdminUsersScreen()),
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 66, endIndent: 14, color: _border),
+                ] else if (AppConfig.canUseBidAdvisor) ...[
+                  _ProfileMenuTile(
+                    icon: Icons.emoji_events_rounded,
+                    iconBg: const Color(0xFFFEF3C7),
+                    iconColor: const Color(0xFFB45309),
+                    title: 'Best Winning Teams Guide',
+                    subtitle: 'Dream XI, Backup Smart XI & Hidden Gems',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AdminBestTeamsScreen()),
                     ),
                   ),
                   const Divider(height: 1, indent: 66, endIndent: 14, color: _border),

@@ -214,66 +214,77 @@ class _RoomsScreenState extends State<RoomsScreen> {
       color: tinted ? const Color(0xFFF6F9FF) : Colors.white,
       child: InkWell(
         onTap: () => widget.onOpenRoom(r),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+        child: IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 flex: 34,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            r.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 13),
-                      child: Text(
-                        r.hostName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10.6, fontWeight: FontWeight.w600, color: _muted),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              r.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ink),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 13,
-                child: Text(
-                  '${r.humanTeams}/${r.teamsCount}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800, color: _navy),
-                ),
-              ),
-              Expanded(
-                flex: 13,
-                child: Text(
-                  r.entryFee == 0 ? 'Free' : '${r.entryFee} C',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11.4,
-                    fontWeight: FontWeight.w900,
-                    color: r.entryFee == 0 ? _emerald : _goldDeep,
+                      const SizedBox(height: 2),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 13),
+                        child: Text(
+                          r.hostName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 10.4, fontWeight: FontWeight.w600, color: _muted),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
+              const VerticalDivider(width: 1, thickness: 1, color: _border),
+              Expanded(
+                flex: 13,
+                child: Center(
+                  child: Text(
+                    '${r.humanTeams}/${r.teamsCount}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _navy),
+                  ),
+                ),
+              ),
+              const VerticalDivider(width: 1, thickness: 1, color: _border),
+              Expanded(
+                flex: 13,
+                child: Center(
+                  child: Text(
+                    r.entryFee == 0 ? 'Free' : '${r.entryFee} C',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.2,
+                      fontWeight: FontWeight.w900,
+                      color: r.entryFee == 0 ? _emerald : _goldDeep,
+                    ),
+                  ),
+                ),
+              ),
+              const VerticalDivider(width: 1, thickness: 1, color: _border),
               Expanded(
                 flex: 19,
                 child: Center(
@@ -309,10 +320,10 @@ class _RoomsScreenState extends State<RoomsScreen> {
       child: Column(
         children: [
           _tableHeader(const [
-            ('WINNER', 4.3, Alignment.centerLeft),
+            ('WINNER', 4.6, Alignment.centerLeft),
+            ('TEAM', 1.4, Alignment.center),
             ('MODE', 2.0, Alignment.center),
-            ('PTS', 1.1, Alignment.center),
-            ('PRIZE', 1.5, Alignment.center),
+            ('PTS', 1.2, Alignment.center),
           ]),
           for (int i = 0; i < rooms.length; i++) ...[
             if (i > 0) const Divider(height: 1, thickness: 1, color: _border),
@@ -334,142 +345,107 @@ class _RoomsScreenState extends State<RoomsScreen> {
       color: tinted ? const Color(0xFFF6F9FF) : Colors.white,
       child: InkWell(
         onTap: () => widget.onOpenRoom(r),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        child: IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // WINNER: Photo + Name + Team Logo
+              // WINNER: Photo + Name only
               Expanded(
-                flex: 43,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      padding: const EdgeInsets.all(1.8),
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [Color(0xFFFDE047), _gold, Color(0xFFD97706)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: ClipOval(
-                        child: Container(
-                          color: Colors.white,
-                          child: hasWinner && avatarUrl != null
-                              ? Image.network(
-                                  avatarUrl,
-                                  width: 36,
-                                  height: 36,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => _winnerInitials(r.winnerName!, teamBg, teamFg),
-                                )
-                              : _winnerInitials(hasWinner ? r.winnerName! : '—', teamBg, teamFg),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            hasWinner ? r.winnerName! : 'No winner',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.2,
-                              fontWeight: FontWeight.w900,
-                              color: _ink,
-                              height: 1.15,
-                            ),
+                flex: 46,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        padding: const EdgeInsets.all(1.8),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [Color(0xFFFDE047), _gold, Color(0xFFD97706)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                          if (r.winnerTeamCode != null && r.winnerTeamCode!.isNotEmpty) ...[
-                            const SizedBox(height: 3),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TeamLogoBadge(
-                                  code: r.winnerTeamCode!,
-                                  hexColor: r.winnerTeamColor ?? '#0E2666',
-                                  textHexColor: r.winnerTeamTextColor ?? '#FFFFFF',
-                                  size: 16,
-                                  roundedCard: true,
-                                ),
-                                const SizedBox(width: 4.5),
-                                Text(
-                                  r.winnerTeamCode!,
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    color: _inkSoft,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
+                        ),
+                        child: ClipOval(
+                          child: Container(
+                            color: Colors.white,
+                            child: hasWinner && avatarUrl != null
+                                ? Image.network(
+                                    avatarUrl,
+                                    width: 34,
+                                    height: 34,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => _winnerInitials(r.winnerName!, teamBg, teamFg),
+                                  )
+                                : _winnerInitials(hasWinner ? r.winnerName! : '—', teamBg, teamFg),
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          hasWinner ? r.winnerName! : 'No winner',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.8,
+                            fontWeight: FontWeight.w900,
+                            color: _ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+              const VerticalDivider(width: 1, thickness: 1, color: _border),
 
-              // MODE + Team Count
+              // TEAM: Logo ONLY (no text!)
+              Expanded(
+                flex: 14,
+                child: Center(
+                  child: (r.winnerTeamCode != null && r.winnerTeamCode!.isNotEmpty)
+                      ? TeamLogoBadge(
+                          code: r.winnerTeamCode!,
+                          hexColor: r.winnerTeamColor ?? '#0E2666',
+                          textHexColor: r.winnerTeamTextColor ?? '#FFFFFF',
+                          size: 30,
+                          roundedCard: true,
+                        )
+                      : const Text('—', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _muted)),
+                ),
+              ),
+              const VerticalDivider(width: 1, thickness: 1, color: _border),
+
+              // MODE
               Expanded(
                 flex: 20,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  child: Center(
+                    child: Text(
                       r.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: _inkSoft),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${r.humanTeams}/${r.teamsCount}',
-                      style: const TextStyle(fontSize: 9.8, fontWeight: FontWeight.w700, color: _muted),
-                    ),
-                  ],
+                  ),
                 ),
               ),
+              const VerticalDivider(width: 1, thickness: 1, color: _border),
 
               // PTS
               Expanded(
-                flex: 11,
-                child: Text(
-                  r.winnerScore != null ? '${r.winnerScore}' : '—',
-                  textAlign: TextAlign.center,
-                  style: AppFonts.display(size: 15, color: _navy),
-                ),
-              ),
-
-              // PRIZE
-              Expanded(
-                flex: 15,
+                flex: 12,
                 child: Center(
-                  child: r.winnerPrize > 0
-                      ? Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 3.5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: _emerald.withOpacity(0.28)),
-                          ),
-                          child: Text(
-                            '+${r.winnerPrize} C',
-                            style: const TextStyle(fontSize: 9.6, fontWeight: FontWeight.w900, color: _emerald),
-                          ),
-                        )
-                      : const Text(
-                          '—',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _muted),
-                        ),
+                  child: Text(
+                    r.winnerScore != null ? '${r.winnerScore}' : '—',
+                    textAlign: TextAlign.center,
+                    style: AppFonts.display(size: 15, color: _navy),
+                  ),
                 ),
               ),
             ],
@@ -481,31 +457,37 @@ class _RoomsScreenState extends State<RoomsScreen> {
 
   Widget _tableHeader(List<(String, double, Alignment)> cols) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
       decoration: const BoxDecoration(
         color: _navyDark,
         border: Border(bottom: BorderSide(color: _gold, width: 2.2)),
       ),
-      child: Row(
-        children: cols
-            .map(
-              (c) => Expanded(
-                flex: (c.$2 * 10).round(),
-                child: Align(
-                  alignment: c.$3,
-                  child: Text(
-                    c.$1,
-                    style: const TextStyle(
-                      fontSize: 9.6,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                      letterSpacing: 0.65,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (int i = 0; i < cols.length; i++) ...[
+              if (i > 0) Container(width: 1, color: Colors.white.withOpacity(0.14)),
+              Expanded(
+                flex: (cols[i].$2 * 10).round(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  child: Align(
+                    alignment: cols[i].$3,
+                    child: Text(
+                      cols[i].$1,
+                      style: const TextStyle(
+                        fontSize: 9.4,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 0.65,
+                      ),
                     ),
                   ),
                 ),
               ),
-            )
-            .toList(),
+            ],
+          ],
+        ),
       ),
     );
   }
