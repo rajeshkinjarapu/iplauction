@@ -8,11 +8,9 @@ const {
   CUSTOM_TOURNAMENT_TEAMS,
 } = require('./data/iplPreset');
 const store = require('./store');
-const bidBrain = require('./bidBrain');
 
 // Active timers per room code (in-memory, never persisted)
 const roomTimers = new Map();
-const botTimers = new Map();
 
 function shuffleInPlace(arr) {
   for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -657,7 +655,6 @@ function clearTimers(code) {
     clearTimeout(t);
     roomTimers.delete(code);
   }
-  clearBotTimer(code);
 }
 
 function pushSystemChat(room, text) {
@@ -669,74 +666,6 @@ function pushSystemChat(room, text) {
     isSystem: true,
   });
   if (room.chat.length > 80) room.chat = room.chat.slice(-80);
-}
-
-function clearBotTimer(code) {
-  const b = botTimers.get(code);
-  if (b) {
-    clearTimeout(b);
-    botTimers.delete(code);
-  }
-}
-
-/**
- * Winning Bot (auto-bid) — server-side.
- *
- * Any team with `autoBid` = 'WIN' | 'SMART' bids automatically for its owner.
- *   WIN   → hunts the pool's elite players on its own and outbids every rival up
- *           to the legal maximum, so the owner wins the player.
- *   SMART → bids only when the player is a genuine squad upgrade.
- *
- * WIN mode opens a bid by itself, but only on elite-tier players (so it never
- * sweeps the whole pool at base price). A player the owner bid on manually is
- * always defended by the bot in both modes.
- */
-function scheduleBotBid(room, emit) {
-  if (!room) return;
-  clearBotTimer(room.code);
-  if (room.status !== 'LIVE' || !room.currentPlayer) return;
-
-  // bidHistory is reset per lot, so this is "my owner already bid on THIS player"
-  const ownerBidTeamIds = new Set((room.bidHistory || []).map((b) => b.teamId));
-  const autoTeams = (room.teams || []).filter((t) => {
-    if (!t || !t.autoBid || !t.ownerClientId) return false;
-    if (t.id === room.currentHighestTeamId) return false;
-    const mode = String(t.autoBid).toUpperCase() === 'WIN' ? 'WIN' : 'SMART';
-    if (mode === 'SMART') return true; // the smart ceiling filters non-upgrades
-    return ownerBidTeamIds.has(t.id) || bidBrain.isEliteTarget(room, room.currentPlayer);
-  });
-  if (autoTeams.length === 0) return;
-
-  const nextBid = getNextBidAmount(room);
-  if (!nextBid) return;
-
-  // Pick the auto-bid team with the highest legal ceiling for this lot.
-  let best = null;
-  for (const team of autoTeams) {
-    if (!canTeamBid(room, team.id, nextBid).ok) continue;
-    const mode = String(team.autoBid).toUpperCase() === 'WIN' ? 'WIN' : 'SMART';
-    const ceiling = bidBrain.computeMaxBid(room, team, mode);
-    if (ceiling <= 0 || nextBid > ceiling) continue;
-    if (!best || ceiling > best.ceiling) best = { teamId: team.id, ceiling, mode };
-  }
-  if (!best) return;
-
-  const lotKey = `${room.currentPlayer.id}:${room.currentBid}:${room.currentHighestTeamId || 'none'}`;
-  const delayMs = 1200 + Math.floor(Math.random() * 1200);
-
-  const timer = setTimeout(() => {
-    botTimers.delete(room.code);
-    const liveRoom = store.getRoom(room.code);
-    if (!liveRoom || liveRoom.status !== 'LIVE' || !liveRoom.currentPlayer) return;
-    // Lot moved on (new player / new bid) — the fresh schedule handles it instead.
-    const liveKey = `${liveRoom.currentPlayer.id}:${liveRoom.currentBid}:${liveRoom.currentHighestTeamId || 'none'}`;
-    if (liveKey !== lotKey) return;
-    const team = liveRoom.teams.find((t) => t.id === best.teamId);
-    if (!team) return;
-    placeBid(liveRoom.code, team.id, team.ownerName || 'Auto Bid', emit);
-  }, delayMs);
-
-  botTimers.set(room.code, timer);
 }
 
 function scheduleCountdownEnd(room, emit) {
@@ -885,7 +814,6 @@ function startNextPlayer(room, emit) {
   store.setRoom(room);
   emit(room);
   scheduleCountdownEnd(room, emit);
-  scheduleBotBid(room, emit);
 }
 
 function finalizeCurrentPlayer(room, emit, forcedUnsold = false) {
@@ -991,7 +919,6 @@ function placeBid(code, teamId, bidderName, emit) {
   store.setRoom(room);
   emit(room);
   scheduleCountdownEnd(room, emit);
-  scheduleBotBid(room, emit);
   return { ok: true, amount };
 }
 
@@ -1215,7 +1142,6 @@ module.exports = {
   scalePoolForTeams,
   clearTimers,
   scheduleCountdownEnd,
-  scheduleBotBid,
   pushSystemChat,
   computeEvaluations,
 };

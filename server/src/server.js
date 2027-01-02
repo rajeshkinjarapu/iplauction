@@ -1899,7 +1899,6 @@ app.get('/api/rooms', (_req, res) => {
 });
 
 const LIVE_VOICE_ALLOWED_MOBILES = new Set(['9502924437']);
-const AUTO_BID_ALLOWED_MOBILES = new Set(['9502924437']);
 
 function isAllowlistedMobile(user, allowed) {
   if (!user) return false;
@@ -1912,10 +1911,6 @@ function isAllowlistedMobile(user, allowed) {
 
 function canEnableLiveVoice(user) {
   return isAllowlistedMobile(user, LIVE_VOICE_ALLOWED_MOBILES);
-}
-
-function canUseAutoBid(user) {
-  return isAllowlistedMobile(user, AUTO_BID_ALLOWED_MOBILES);
 }
 
 function canManageRoom(room, user) {
@@ -2295,43 +2290,6 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb(res);
   });
 
-  socket.on('room:auto_bid', ({ code, teamId, mode } = {}, cb) => {
-    const room = store.getRoom(code || socket.data.roomCode);
-    if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
-    const uid = socket.data.user?.uid || socket.data.clientId;
-    const team = teamId
-      ? room.teams.find((t) => t.id === teamId)
-      : room.teams.find((t) => t.ownerClientId === uid);
-    if (!team) return typeof cb === 'function' && cb({ ok: false, message: 'Team not found.' });
-
-    const isOwner = Boolean(team.ownerClientId) && team.ownerClientId === uid;
-    if (!isOwner && !isRoomHostOrAdmin(socket, room)) {
-      return rejectUnauthorizedHost(socket, cb);
-    }
-    if (!canUseAutoBid(socket.data.user)) {
-      const msg = 'Winning Bot is not enabled for this account.';
-      socket.emit('room:error', { message: msg });
-      return typeof cb === 'function' && cb({ ok: false, message: msg });
-    }
-
-    const clean = String(mode || '').trim().toUpperCase();
-    const next = clean === 'WIN' || clean === 'SMART' ? clean : null;
-    if (team.autoBid === next) {
-      return typeof cb === 'function' && cb({ ok: true, mode: next });
-    }
-    team.autoBid = next;
-    engine.pushSystemChat(
-      room,
-      next
-        ? `${team.name} (${team.code}) switched ON the Winning Bot — ${next} mode.`
-        : `${team.name} (${team.code}) switched OFF the Winning Bot.`
-    );
-    store.setRoom(room);
-    emitRoom(room);
-    engine.scheduleBotBid(room, emitRoom);
-    if (typeof cb === 'function') cb({ ok: true, mode: next });
-  });
-
   socket.on('room:pass', ({ code } = {}, cb) => {
     const room = store.getRoom(code || socket.data.roomCode);
     if (!room) return typeof cb === 'function' && cb({ ok: false, message: 'Room not found.' });
@@ -2378,7 +2336,6 @@ io.on('connection', (socket) => {
     store.setRoom(room);
     emitRoom(room);
     engine.scheduleCountdownEnd(room, emitRoom);
-    engine.scheduleBotBid(room, emitRoom);
     if (typeof cb === 'function') cb({ ok: true });
   });
 

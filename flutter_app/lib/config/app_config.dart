@@ -46,15 +46,12 @@ class AppConfig {
     return digits == '9502924437' || (digits.length == 12 && digits.endsWith('9502924437'));
   }
 
-  /// Winning Bot (auto-bid) is restricted to the same allowlisted account.
-  static bool get canUseAutoBid {
+  /// Personal Bid Advisor card (read-only manual guide) — Admin & 9502924437 only.
+  static bool get canUseBidAdvisor {
     if (isAdmin) return true;
     final digits = userMobile.replaceAll(RegExp(r'\D'), '');
     return digits == '9502924437' || (digits.length == 12 && digits.endsWith('9502924437'));
   }
-
-  /// Personal Bid Advisor card (read-only manual guide) — Admin & 9502924437 only.
-  static bool get canUseBidAdvisor => canUseAutoBid;
 
   /// Auto-join the live voice call the moment a room opens (allowlisted accounts).
   /// Turning this off in the voice sheet is remembered across launches.

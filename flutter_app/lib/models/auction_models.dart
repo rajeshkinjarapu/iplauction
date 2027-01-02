@@ -214,7 +214,6 @@ class AuctionTeam {
   String? ownerName;
   String? ownerClientId;
   bool isBot;
-  String? autoBid; // null = OFF, 'WIN' = always-win bot, 'SMART' = upgrade-only bot
   int purse;
   final List<AuctionPlayer> players;
 
@@ -228,7 +227,6 @@ class AuctionTeam {
     this.ownerName,
     this.ownerClientId,
     required this.isBot,
-    this.autoBid,
     required this.purse,
     required this.players,
   });
@@ -243,7 +241,6 @@ class AuctionTeam {
         ownerName: j['ownerName']?.toString(),
         ownerClientId: j['ownerClientId']?.toString(),
         isBot: j['isBot'] == true,
-        autoBid: (j['autoBid'] == null || j['autoBid'].toString().isEmpty) ? null : j['autoBid'].toString(),
         purse: (j['purse'] as num?)?.toInt() ?? 0,
         players: ((j['players'] as List?) ?? [])
             .map((p) => AuctionPlayer.fromJson(Map<String, dynamic>.from(p as Map)))
