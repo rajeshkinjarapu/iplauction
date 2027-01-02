@@ -78,8 +78,12 @@ class _WinnerScreenState extends State<WinnerScreen> {
                 : i == 2 && e.qualified
                     ? '🥉'
                     : '${i + 1}.';
+        final penaltyNotes = <String>[];
+        if (!e.hasCaptain) penaltyNotes.add('No Capt -15');
+        if (e.rolePenalty > 0) penaltyNotes.add('Role -${e.rolePenalty}');
+        final noteSuffix = penaltyNotes.isEmpty ? '' : ' (${penaltyNotes.join(', ')})';
         final status = e.qualified
-            ? '${e.grade} • ${e.overallScore}/100${e.hasCaptain ? '' : ' (No Capt -15)'}'
+            ? '${e.grade} • ${e.overallScore}/100$noteSuffix'
             : 'Incomplete (${e.playerCount}/${r.rules.minSquad})';
         buf.writeln('$medal ${e.code} (${e.ownerName}) — $status');
       }

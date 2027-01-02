@@ -210,11 +210,27 @@ function computeEvaluations(room) {
       const purseBonus = 0;
       const captainPenalty = count > 0 && !hasCaptain ? 15 : 0;
 
+      // 11-Classic mandatory exact role mix: 1 WK + 4 BAT + 2 AR + 4 BOWL = 11 (−10 PTS per missing role slot)
+      const missingRoles = [];
+      let rolePenalty = 0;
+      if (mode === 'CLASSIC_11' && count > 0) {
+        if (wk < 1) missingRoles.push(`WK -${1 - wk}`);
+        if (bat < 4) missingRoles.push(`BAT -${4 - bat}`);
+        if (ar < 2) missingRoles.push(`AR -${2 - ar}`);
+        if (bowl < 4) missingRoles.push(`BOWL -${4 - bowl}`);
+        const missingCount =
+          Math.max(0, 1 - wk) +
+          Math.max(0, 4 - bat) +
+          Math.max(0, 2 - ar) +
+          Math.max(0, 4 - bowl);
+        rolePenalty = missingCount * 10;
+      }
+
       const baseScore =
         count === 0
           ? 0
           : Math.round(statsScore * 0.4 + balance * 0.35 + valueScore * 0.15 + chemistryScore * 0.1);
-      const overallScore = count === 0 ? 0 : Math.max(0, Math.min(99, baseScore - captainPenalty));
+      const overallScore = count === 0 ? 0 : Math.max(0, Math.min(99, baseScore - captainPenalty - rolePenalty));
 
       let grade = 'C';
       if (overallScore >= 90) grade = 'A+';
@@ -230,6 +246,12 @@ function computeEvaluations(room) {
       } else if (!hasMinSquad) {
         title = 'Incomplete Squad';
         verdict = `Needs ${minReq - count} more player${minReq - count === 1 ? '' : 's'} (min ${minReq}) to qualify for the winner ranking.`;
+      } else if (rolePenalty > 0 && !hasCaptain) {
+        title = `Role & Captain (−${rolePenalty + captainPenalty} PTS)`;
+        verdict = `Missing ${missingRoles.join(', ')} (−${rolePenalty}) and no Captain (−${captainPenalty}).`;
+      } else if (rolePenalty > 0) {
+        title = `Role Shortfall (−${rolePenalty} PTS)`;
+        verdict = `11-Classic requires 1 WK + 4 BAT + 2 AR + 4 BOWL. Missing: ${missingRoles.join(', ')} (−${rolePenalty} PTS).`;
       } else if (!hasCaptain) {
         title = 'No Captain (−15 PTS)';
         verdict = 'Missing a Captain — −15 PTS penalty applied to overall score.';
@@ -285,6 +307,7 @@ function computeEvaluations(room) {
         hasSpinner,
         hasFinisher,
         hasCaptain,
+        rolePenalty,
         qualified,
       };
     })

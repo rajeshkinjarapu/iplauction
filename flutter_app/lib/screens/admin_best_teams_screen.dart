@@ -124,9 +124,9 @@ class _AdminBestTeamsScreenState extends State<AdminBestTeamsScreen> {
       size: 11,
       maxOs: 4,
       minWk: 1,
-      minBat: 3,
+      minBat: 4,
       minAr: 2,
-      minBowl: 3,
+      minBowl: 4,
       topCap: 11,
     ),
     _ModeSpec(

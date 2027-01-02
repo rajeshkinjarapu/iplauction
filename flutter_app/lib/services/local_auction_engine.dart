@@ -754,10 +754,23 @@ class LocalAuctionEngine {
       const purseBonus = 0;
       final captainPenalty = count > 0 && !hasCaptain ? 15 : 0;
 
+      // 11-Classic mandatory exact role mix: 1 WK + 4 BAT + 2 AR + 4 BOWL = 11 (−10 PTS per missing role slot)
+      final missingRoles = <String>[];
+      int rolePenalty = 0;
+      if (mode == 'CLASSIC_11' && count > 0) {
+        if (wk < 1) missingRoles.add('WK -${1 - wk}');
+        if (bat < 4) missingRoles.add('BAT -${4 - bat}');
+        if (ar < 2) missingRoles.add('AR -${2 - ar}');
+        if (bowl < 4) missingRoles.add('BOWL -${4 - bowl}');
+        final missingCount =
+            max(0, 1 - wk) + max(0, 4 - bat) + max(0, 2 - ar) + max(0, 4 - bowl);
+        rolePenalty = missingCount * 10;
+      }
+
       final baseScore = count == 0
           ? 0
           : (statsScore * 0.40 + bal * 0.35 + valueScore * 0.15 + chemistryScore * 0.10).round();
-      final overall = count == 0 ? 0 : max(0, min(99, baseScore - captainPenalty));
+      final overall = count == 0 ? 0 : max(0, min(99, baseScore - captainPenalty - rolePenalty));
       final grade = overall >= 90
           ? 'A+'
           : overall >= 82
@@ -776,6 +789,12 @@ class LocalAuctionEngine {
         title = 'Incomplete Squad';
         final need = rules.minSquad - count;
         verdict = 'Needs $need more player${need == 1 ? '' : 's'} (min ${rules.minSquad}) to qualify for the winner ranking.';
+      } else if (rolePenalty > 0 && !hasCaptain) {
+        title = 'Role & Captain (−${rolePenalty + captainPenalty} PTS)';
+        verdict = 'Missing ${missingRoles.join(', ')} (−$rolePenalty) and no Captain (−$captainPenalty).';
+      } else if (rolePenalty > 0) {
+        title = 'Role Shortfall (−$rolePenalty PTS)';
+        verdict = '11-Classic requires 1 WK + 4 BAT + 2 AR + 4 BOWL. Missing: ${missingRoles.join(', ')} (−$rolePenalty PTS).';
       } else if (!hasCaptain) {
         title = 'No Captain (−15 PTS)';
         verdict = 'Missing a Captain — −15 PTS penalty applied to overall score.';
@@ -828,6 +847,7 @@ class LocalAuctionEngine {
         hasSpinner: hasSpinner,
         hasFinisher: hasFinisher,
         hasCaptain: hasCaptain,
+        rolePenalty: rolePenalty,
         qualified: qualified,
       );
     }).toList();

@@ -387,6 +387,7 @@ class SquadEvaluation {
   final bool hasSpinner;
   final bool hasFinisher;
   final bool hasCaptain;
+  final int rolePenalty;
   final bool qualified;
 
   const SquadEvaluation({
@@ -422,6 +423,7 @@ class SquadEvaluation {
     this.hasSpinner = false,
     this.hasFinisher = false,
     this.hasCaptain = true,
+    this.rolePenalty = 0,
     this.qualified = true,
   });
 
@@ -458,6 +460,7 @@ class SquadEvaluation {
         hasSpinner: j['hasSpinner'] == true,
         hasFinisher: j['hasFinisher'] == true,
         hasCaptain: j['hasCaptain'] != false,
+        rolePenalty: (j['rolePenalty'] as num?)?.toInt() ?? 0,
         qualified: j['qualified'] != false,
       );
 }

@@ -70,8 +70,8 @@ class WinningRulesScreen extends StatelessWidget {
 
     final squadText = effectiveMin == effectiveMax ? '$effectiveMin' : '$effectiveMin–$effectiveMax';
     final topCap = isSprint ? 5 : 11;
-    final roleMinBat = isSprint ? 1 : 3;
-    final roleMinBowl = isSprint ? 1 : 3;
+    final roleMinBat = isSprint ? 1 : isClassic ? 4 : 3;
+    final roleMinBowl = isSprint ? 1 : isClassic ? 4 : 3;
     final roleMinAr = isSprint ? 1 : 2;
     final keyTotal = 1 + roleMinBat + roleMinBowl + roleMinAr;
 
@@ -88,7 +88,7 @@ class WinningRulesScreen extends StatelessWidget {
     final extraSlotsText = isSprint
         ? '5వ స్లాట్ మీ ఇష్టం — టాప్ స్టార్ లేదా మిగిలిన స్పెషలిస్ట్ ప్లేయర్‌ను తీసుకోండి.'
         : isClassic
-            ? 'మొత్తం $keyTotal కీ ప్లేయర్లు. మిగిలిన ${effectiveMax - keyTotal} స్లాట్లలో టాప్ స్టార్లను తీసుకోండి.'
+            ? 'ఖచ్చితంగా 1 WK + 4 BAT + 2 AR + 4 BOWL = 11 మంది ఉండాలి! ఏ రోల్‌లో ఒక్కరు తగ్గినా −10 PTS పెనాల్టీ (Captain లేకపోతే −15 PTS).'
             : effectiveMax > effectiveMin
                 ? 'మొత్తం $keyTotal కీ ప్లేయర్లు. మిగిలిన ${effectiveMin - keyTotal}–${effectiveMax - keyTotal} స్లాట్లలో మంచి స్టార్లు & బ్యాకప్ ప్లేయర్లను కొనండి.'
                 : 'మొత్తం $keyTotal కీ ప్లేయర్లు. కనీస స్క్వాడ్ ($effectiveMin) పూర్తి చేస్తేనే విన్నర్ ర్యాంకింగ్‌కి అర్హత ఉంటుంది.';

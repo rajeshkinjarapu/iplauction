@@ -491,21 +491,35 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                               Flexible(
                                 child: Text('${e.name} (${e.code})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: _ink)),
                               ),
-                              if (!e.qualified || !e.hasCaptain) ...[
+                              if (!e.qualified || !e.hasCaptain || e.rolePenalty > 0) ...[
                                 const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                   decoration: BoxDecoration(
-                                    color: !e.qualified ? const Color(0xFFFEF2F2) : const Color(0xFFFEF3C7),
+                                    color: (!e.qualified || e.rolePenalty > 0)
+                                        ? const Color(0xFFFEF2F2)
+                                        : const Color(0xFFFEF3C7),
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: !e.qualified ? const Color(0xFFFCA5A5) : const Color(0xFFFCD34D)),
+                                    border: Border.all(
+                                      color: (!e.qualified || e.rolePenalty > 0)
+                                          ? const Color(0xFFFCA5A5)
+                                          : const Color(0xFFFCD34D),
+                                    ),
                                   ),
                                   child: Text(
-                                    !e.qualified ? 'INCOMPLETE' : 'NO CAPTAIN -15',
+                                    !e.qualified
+                                        ? 'INCOMPLETE'
+                                        : e.rolePenalty > 0 && !e.hasCaptain
+                                            ? 'PENALTY -${e.rolePenalty + 15}'
+                                            : e.rolePenalty > 0
+                                                ? 'ROLE -${e.rolePenalty}'
+                                                : 'NO CAPTAIN -15',
                                     style: TextStyle(
                                       fontSize: 8.5,
                                       fontWeight: FontWeight.w900,
-                                      color: !e.qualified ? const Color(0xFFDC2626) : const Color(0xFFB45309),
+                                      color: (!e.qualified || e.rolePenalty > 0)
+                                          ? const Color(0xFFDC2626)
+                                          : const Color(0xFFB45309),
                                     ),
                                   ),
                                 ),

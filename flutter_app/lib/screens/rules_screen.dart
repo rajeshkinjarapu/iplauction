@@ -404,7 +404,7 @@ class RulesScreen extends StatelessWidget {
               const _InfoStrip(
                 icon: Icons.balance_rounded,
                 accent: _purple,
-                text: 'No Captain Penalty: Missing a Captain deducts −15 PTS (30 Captains in pool). Tie-Breaker: Qualified → Total Score → Purse Left → Avg Rating.',
+                text: '11-Classic exact mix: 1 WK + 4 BAT + 2 AR + 4 BOWL (−10 PTS per missing role slot). Missing Captain: −15 PTS (30 Captains in pool). Tie-Breaker: Qualified → Score → Purse Left → Avg Rating.',
               ),
             ],
           ),
