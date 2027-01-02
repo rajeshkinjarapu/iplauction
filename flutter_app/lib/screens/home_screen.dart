@@ -1137,8 +1137,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHomeTab() {
     final isAdmin = AppConfig.isAdmin;
-    final activeRooms = _publicRooms.where((r) => r.status != 'COMPLETED').toList();
-    final activeRoomsCount = activeRooms.length;
     final playerCount = (212 - AppConfig.hiddenPlayers.length).clamp(0, 212) + AppConfig.customPlayers.length;
     final serverOk = _serverOnline == true;
     final serverColor = serverOk
@@ -1237,40 +1235,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Top status badges row
+                        // Top Online status pill (right-aligned)
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: (isAdmin ? _gold : _emerald).withOpacity(0.20),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: (isAdmin ? _gold : const Color(0xFF34D399)).withOpacity(0.8),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isAdmin ? Icons.verified_rounded : Icons.sports_cricket_rounded,
-                                    size: 11.5,
-                                    color: isAdmin ? const Color(0xFFFDE047) : const Color(0xFF6EE7B7),
-                                  ),
-                                  const SizedBox(width: 4.5),
-                                  Text(
-                                    isAdmin ? 'ADMIN' : 'PRO PLAYER',
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: isAdmin ? const Color(0xFFFDE68A) : const Color(0xFF6EE7B7),
-                                      letterSpacing: 0.9,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                               decoration: BoxDecoration(
@@ -1302,7 +1270,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 15),
+                        const SizedBox(height: 6),
 
                         // Profile Image + Welcome Text Row
                         Row(
@@ -1471,49 +1439,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-
-                        // Bottom Glass KPI Strip (Tappable!)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _HeroKpiTile(
-                                icon: Icons.monetization_on_rounded,
-                                iconColor: const Color(0xFFFDE047),
-                                value: isAdmin ? '∞' : '${AppConfig.coins}',
-                                label: 'COINS',
-                                highlight: true,
-                                onTap: () => setState(() {
-                                  _navIndex = 3;
-                                  _walletRefreshTick++;
-                                }),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _HeroKpiTile(
-                                icon: Icons.live_tv_rounded,
-                                iconColor: const Color(0xFF6EE7B7),
-                                value: '$activeRoomsCount',
-                                label: 'LIVE ROOMS',
-                                onTap: () {
-                                  setState(() => _navIndex = 1);
-                                  _refreshStatus();
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _HeroKpiTile(
-                                icon: Icons.groups_rounded,
-                                iconColor: const Color(0xFF7DD3FC),
-                                value: '$playerCount',
-                                label: 'PLAYERS',
-                                onTap: () => setState(() => _navIndex = 2),
-                              ),
-                            ),
-                          ],
-                        ),
+                        const SizedBox(height: 6),
                       ],
                     ),
                   ),
@@ -1776,104 +1702,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
-
-          // ── 4. LIVE PUBLIC ROOMS PREVIEW ──
-          Row(
-            children: [
-              const Expanded(
-                child: Row(
-                  children: [
-                    Icon(Icons.podcasts_rounded, size: 15, color: _emerald),
-                    SizedBox(width: 6),
-                    Text(
-                      'LIVE PUBLIC ROOMS',
-                      style: TextStyle(
-                        fontSize: 10.8,
-                        fontWeight: FontWeight.w900,
-                        color: _muted,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () {
-                  setState(() => _navIndex = 1);
-                  _refreshStatus();
-                },
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'See All',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _navy),
-                      ),
-                      SizedBox(width: 2),
-                      Icon(Icons.chevron_right_rounded, size: 16, color: _navy),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (activeRooms.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _border),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEEF2FF),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: const Icon(Icons.stadium_rounded, color: _navy, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'No Live Rooms Right Now',
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ink),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Host a new room or practice free in Solo vs Bots!',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            ...activeRooms.take(2).map(
-              (room) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _HomeRoomPreviewCard(
-                  room: room,
-                  onJoin: () => _joinByCode(room.code, room.status == 'COMPLETED' ? 0 : room.entryFee),
-                ),
-              ),
-            ),
           const SizedBox(height: 16),
 
-          // ── 5. QUICK EXPLORE SHORTCUT STRIP ──
+          // ── 4. QUICK EXPLORE SHORTCUT STRIP ──
           const Padding(
             padding: EdgeInsets.only(left: 2, bottom: 8),
             child: Text(
@@ -1997,206 +1828,6 @@ class _ProfileMenuTile extends StatelessWidget {
             ),
             const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8), size: 22),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroKpiTile extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String value;
-  final String label;
-  final bool highlight;
-  final VoidCallback onTap;
-
-  const _HeroKpiTile({
-    required this.icon,
-    required this.iconColor,
-    required this.value,
-    required this.label,
-    required this.onTap,
-    this.highlight = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-          decoration: BoxDecoration(
-            color: highlight ? const Color(0xFFF5B700).withOpacity(0.14) : Colors.white.withOpacity(0.09),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: highlight ? const Color(0xFFF5B700).withOpacity(0.38) : Colors.white.withOpacity(0.14),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 13, color: iconColor),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.display(size: 14.5, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 1.5),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 8.2,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFCBD5E1),
-                  letterSpacing: 0.65,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HomeRoomPreviewCard extends StatelessWidget {
-  final PublicRoomSummary room;
-  final VoidCallback onJoin;
-
-  const _HomeRoomPreviewCard({required this.room, required this.onJoin});
-
-  @override
-  Widget build(BuildContext context) {
-    final isLive = room.status == 'LIVE';
-    final isFree = room.entryFee <= 0;
-    final badgeColor = isLive ? const Color(0xFF059669) : const Color(0xFFD97706);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onJoin,
-        child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0A1638).withOpacity(0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF0A1638), Color(0xFF173C99)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(Icons.sports_cricket_rounded, color: Color(0xFFF5B700), size: 22),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.8),
-                          decoration: BoxDecoration(
-                            color: badgeColor.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 5.5,
-                                height: 5.5,
-                                decoration: BoxDecoration(shape: BoxShape.circle, color: badgeColor),
-                              ),
-                              const SizedBox(width: 3.5),
-                              Text(
-                                isLive ? 'LIVE' : room.status,
-                                style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: badgeColor),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          room.code,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF475569),
-                            letterSpacing: 0.9,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      room.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${room.humanTeams}/${room.teamsCount} Owners  •  ${isFree ? 'FREE' : '${room.entryFee} Coins'}',
-                      style: const TextStyle(fontSize: 10.8, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0E2666),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: const Text(
-                  'JOIN',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFFF5B700),
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
