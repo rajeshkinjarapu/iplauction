@@ -128,10 +128,22 @@ class LocalAuctionEngine {
       return copy;
     }
 
+    // Always keep ALL Marquee players AND ALL Captain-trait players (all 30 Captains compulsory in every auction pool!)
     final marquee = sortTopRated(pending.where((p) => p.set == 'Marquee').toList());
-    final nonMarquee = pending.where((p) => p.set != 'Marquee').toList();
-    final chosen = marquee.take(needPending).toList();
-    final remainingSlots = max(0, needPending - chosen.length);
+    final chosenIds = <String>{};
+    final chosen = <AuctionPlayer>[];
+    for (final p in marquee) {
+      if (chosenIds.add(p.id)) chosen.add(p);
+    }
+    final allCaptains = sortTopRated(
+      pending.where((p) => !chosenIds.contains(p.id) && _hasTrait([p], 'captain')).toList(),
+    );
+    for (final c in allCaptains) {
+      if (chosenIds.add(c.id)) chosen.add(c);
+    }
+    final effectiveNeed = max(needPending, chosen.length);
+    final nonMarquee = pending.where((p) => !chosenIds.contains(p.id)).toList();
+    final remainingSlots = max(0, effectiveNeed - chosen.length);
 
     if (remainingSlots > 0 && nonMarquee.isNotEmpty) {
       const roles = ['WK', 'BAT', 'AR', 'BOWL'];
@@ -152,10 +164,10 @@ class LocalAuctionEngine {
       leftover.addAll(others);
       final rankedLeftover = sortTopRated(leftover);
 
-      if (chosen.length < needPending) {
-        chosen.addAll(rankedLeftover.take(needPending - chosen.length));
-      } else if (chosen.length > needPending) {
-        chosen.removeRange(needPending, chosen.length);
+      if (chosen.length < effectiveNeed) {
+        chosen.addAll(rankedLeftover.take(effectiveNeed - chosen.length));
+      } else if (chosen.length > effectiveNeed) {
+        chosen.removeRange(effectiveNeed, chosen.length);
       }
     }
 

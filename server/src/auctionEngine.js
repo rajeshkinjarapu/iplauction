@@ -1093,23 +1093,26 @@ function scalePoolForTeams(room) {
       (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)
     );
 
-  // Always keep top-rated Marquee players AND enough Captains so every team has fair access to Captains
+  // Always keep ALL Marquee players AND ALL Captain-trait players (all 30 Captains compulsory in every auction pool!)
   const marquee = sortByRatingDesc(pending.filter((p) => p.set === 'Marquee'));
-  const chosenIds = new Set(marquee.slice(0, needPending).map((p) => p.id));
-  const chosenPending = marquee.slice(0, needPending);
-  const captainCountInMarquee = chosenPending.filter((p) => hasTrait([p], 'captain')).length;
-  const needCaptains = Math.max(0, room.teams.length - captainCountInMarquee);
-  if (needCaptains > 0 && chosenPending.length < needPending) {
-    const extraCaps = sortByRatingDesc(
-      pending.filter((p) => !chosenIds.has(p.id) && hasTrait([p], 'captain'))
-    ).slice(0, Math.min(needCaptains, needPending - chosenPending.length));
-    for (const c of extraCaps) {
-      chosenPending.push(c);
-      chosenIds.add(c.id);
+  const chosenIds = new Set();
+  const chosenPending = [];
+  for (const p of marquee) {
+    if (!chosenIds.has(p.id)) {
+      chosenPending.push(p);
+      chosenIds.add(p.id);
     }
   }
+  const allCaptains = sortByRatingDesc(
+    pending.filter((p) => !chosenIds.has(p.id) && hasTrait([p], 'captain'))
+  );
+  for (const c of allCaptains) {
+    chosenPending.push(c);
+    chosenIds.add(c.id);
+  }
+  const effectiveNeed = Math.max(needPending, chosenPending.length);
   const nonMarquee = pending.filter((p) => !chosenIds.has(p.id));
-  const remainingSlots = Math.max(0, needPending - chosenPending.length);
+  const remainingSlots = Math.max(0, effectiveNeed - chosenPending.length);
 
   if (remainingSlots > 0 && nonMarquee.length > 0) {
     const roles = ['WK', 'BAT', 'AR', 'BOWL'];
@@ -1132,11 +1135,11 @@ function scalePoolForTeams(room) {
     leftover.push(...others);
     const rankedLeftover = sortByRatingDesc(leftover);
 
-    // Fill or trim precisely to needPending (highest-rated first)
-    if (chosenPending.length < needPending) {
-      chosenPending.push(...rankedLeftover.slice(0, needPending - chosenPending.length));
-    } else if (chosenPending.length > needPending) {
-      chosenPending.length = needPending;
+    // Fill or trim precisely to effectiveNeed (never dropping Marquee or any Captain)
+    if (chosenPending.length < effectiveNeed) {
+      chosenPending.push(...rankedLeftover.slice(0, effectiveNeed - chosenPending.length));
+    } else if (chosenPending.length > effectiveNeed) {
+      chosenPending.length = effectiveNeed;
     }
   }
 
