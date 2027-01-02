@@ -2339,12 +2339,8 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb({ ok: true });
   });
 
-  socket.on('room:force_sold', ({ code } = {}, cb) => {
-    const room = store.getRoom(code || socket.data.roomCode);
-    if (!room || !room.currentPlayer) return;
-    if (!isRoomHostOrAdmin(socket, room)) return rejectUnauthorizedHost(socket, cb);
-    engine.finalizeCurrentPlayer(room, emitRoom, false);
-    if (typeof cb === 'function') cb({ ok: true });
+  socket.on('room:force_sold', (_payload, cb) => {
+    if (typeof cb === 'function') cb({ ok: false, message: 'Force SOLD is disabled. Wait for timer to end.' });
   });
 
   socket.on('room:mark_unsold', ({ code } = {}, cb) => {

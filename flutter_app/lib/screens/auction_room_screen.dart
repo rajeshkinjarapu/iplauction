@@ -934,9 +934,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
         case 'room:resume':
           _local?.resume();
           break;
-        case 'room:force_sold':
-          _local?.sellNowWithBotCompetition();
-          break;
         case 'room:mark_unsold':
           _local?.finalize(forcedUnsold: true);
           break;
@@ -2441,7 +2438,6 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                   builder: (_) {
                     final isFlash = r.status == 'SOLD_FLASH' || r.status == 'UNSOLD_FLASH';
                     final isPaused = r.status == 'PAUSED';
-                    final hasBid = hiTeam != null;
 
                     return Row(
                       children: [
@@ -2458,20 +2454,20 @@ class _AuctionRoomScreenState extends State<AuctionRoomScreen> with SingleTicker
                         ),
                         const SizedBox(width: 6),
 
-                        // 2. Context-Smart Primary Host Action (Skip Wait in Flash | SOLD when bid exists)
-                        Expanded(
-                          child: _ControlBarBtn(
-                            label: isFlash ? 'Skip Wait' : 'SOLD',
-                            icon: isFlash ? Icons.skip_next_rounded : Icons.gavel_rounded,
-                            color: _emerald,
-                            tintBg: const Color(0xFFECFDF5),
-                            filled: isFlash,
-                            onTap: isFlash
-                                ? () => _host('room:next')
-                                : (hasBid ? () => _host('room:force_sold') : null),
+                        // 2. Skip Wait (ONLY during SOLD/UNSOLD celebration flash — no premature force SOLD!)
+                        if (isFlash) ...[
+                          Expanded(
+                            child: _ControlBarBtn(
+                              label: 'Skip Wait',
+                              icon: Icons.skip_next_rounded,
+                              color: _emerald,
+                              tintBg: const Color(0xFFECFDF5),
+                              filled: true,
+                              onTap: () => _host('room:next'),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
+                          const SizedBox(width: 6),
+                        ],
 
                         // 3. More ▾ Menu (Host)
                         Expanded(
