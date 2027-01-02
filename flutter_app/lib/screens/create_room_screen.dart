@@ -546,26 +546,20 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                         Row(
                           children: [
                             Expanded(
-                              child: _FormatTile(
+                              child: _CompactTimerPill(
                                 selected: _timerSeconds == 5,
                                 icon: Icons.bolt_rounded,
-                                title: '5 Seconds',
-                                desc: 'Fast Blitz Auction',
-                                accent: const Color(0xFFE11D48),
-                                softBg: const Color(0xFFFFF1F2),
+                                label: '5 Seconds',
                                 gradientColors: const [Color(0xFFF43F5E), Color(0xFFE11D48), Color(0xFFBE123C)],
                                 onTap: () => setState(() => _timerSeconds = 5),
                               ),
                             ),
-                            const SizedBox(width: 11),
+                            const SizedBox(width: 10),
                             Expanded(
-                              child: _FormatTile(
+                              child: _CompactTimerPill(
                                 selected: _timerSeconds == 10,
                                 icon: Icons.timer_rounded,
-                                title: '10 Seconds',
-                                desc: 'Standard Live Pace',
-                                accent: const Color(0xFF2563EB),
-                                softBg: const Color(0xFFEFF6FF),
+                                label: '10 Seconds',
                                 gradientColors: const [Color(0xFF3B82F6), Color(0xFF2563EB), Color(0xFF1D4ED8)],
                                 onTap: () => setState(() => _timerSeconds = 10),
                               ),
@@ -1298,6 +1292,108 @@ class _ToggleRow extends StatelessWidget {
             onChanged: onChanged,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CompactTimerPill extends StatelessWidget {
+  final bool selected;
+  final IconData icon;
+  final String label;
+  final List<Color> gradientColors;
+  final VoidCallback onTap;
+
+  const _CompactTimerPill({
+    required this.selected,
+    required this.icon,
+    required this.label,
+    required this.gradientColors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cardColors = selected
+        ? gradientColors
+        : gradientColors.map((c) => Color.lerp(c, Colors.white, 0.25)!).toList();
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: cardColors,
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? const Color(0xFFFDE047) : Colors.white.withOpacity(0.45),
+              width: selected ? 2.2 : 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: gradientColors.first.withOpacity(selected ? 0.36 : 0.16),
+                blurRadius: selected ? 12 : 6,
+                offset: Offset(0, selected ? 4 : 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.22),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 15, color: Colors.white),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              if (selected)
+                Container(
+                  width: 18,
+                  height: 18,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.check_rounded, size: 12, color: gradientColors.last),
+                )
+              else
+                Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withOpacity(0.65), width: 1.5),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
