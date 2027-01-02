@@ -404,7 +404,7 @@ class RulesScreen extends StatelessWidget {
               const _InfoStrip(
                 icon: Icons.balance_rounded,
                 accent: _purple,
-                text: 'No Captain Penalty: Missing a Captain deducts −15 PTS (20 Captains in pool). Tie-Breaker: Qualified → Total Score → Purse Left → Avg Rating.',
+                text: 'No Captain Penalty: Missing a Captain deducts −15 PTS (30 Captains in pool). Tie-Breaker: Qualified → Total Score → Purse Left → Avg Rating.',
               ),
             ],
           ),
