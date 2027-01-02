@@ -16,12 +16,11 @@ Whenever providing deployment, update, or restart commands for this project, **a
   git push origin main
   ```
 
-### Part 2: VPS Commands (`66.116.252.191` — Ubuntu / PM2)
-- Always label **where** each command runs:
-  - **`PS D:\IPL-Auction>` (Windows PowerShell):** `scp` uploads and `ssh root@66.116.252.191`.
-  - **`root@jyschool:~#` (Inside VPS SSH — Linux bash):** `node -c`, `npm install --omit=dev`, `pm2 restart cricket-auction`, `pm2 status cricket-auction`.
-  - Do **not** wrap pasted bash commands in outer quotes.
-  - End with `exit` to return to PowerShell.
+### Part 2: VPS Command (`PS D:\IPL-Auction>` — Single Command Starting with `ssh root@66.116.252.191`)
+- **NO Step A / Step B / Step C.** Always give **one single copy-paste command** that **starts directly with `ssh root@66.116.252.191`** (run from `PS D:\IPL-Auction>` in Windows PowerShell 5.1) — so the user only enters their SSH password once!
+- Do **not** lead with `scp` commands; perform the update (`curl` from `main` / `git pull`), `node -c` syntax check, `pm2 restart cricket-auction`, and `pm2 status cricket-auction` inside the single `ssh root@66.116.252.191 "..."` command.
+- Keep it compatible with PowerShell 5.1 (no `&&` or `||` outside the remote double-quoted `ssh "..."` string).
+- Only use raw `root@jyschool:~#` bash syntax if the user explicitly says they are already inside SSH — and never wrap pasted bash commands in outer quotes.
 - Note: Do **not** use interactive bash `!!` inside double quotes.
 
 ## 2. Server Reference Details
