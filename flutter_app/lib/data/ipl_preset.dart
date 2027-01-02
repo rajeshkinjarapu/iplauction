@@ -129,18 +129,18 @@ class IplPreset {
 
   static List<AuctionPlayer> buildPlayers() {
     final specs = [
-      ('Virat Kohli', 'BAT', 'India', false, 200, 'Marquee', 90, {'m': 400, 'r': 13299, 'sr': 135.1}, ['Anchor', 'Chase Master']),
+      ('Virat Kohli', 'BAT', 'India', false, 200, 'Marquee', 90, {'m': 400, 'r': 13299, 'sr': 135.1}, ['Anchor', 'Chase Master', 'Captain']),
       ('Jasprit Bumrah', 'BOWL', 'India', false, 200, 'Marquee', 96, {'m': 261, 'w': 320, 'econ': 7.04}, ['Death Specialist', 'Powerplay Bowler']),
       ('Rohit Sharma', 'BAT', 'India', false, 200, 'Marquee', 86, {'m': 434, 'r': 11356, 'sr': 135.4}, ['Powerplay Opener', 'Captain']),
-      ('Hardik Pandya', 'AR', 'India', false, 200, 'Marquee', 88, {'m': 309, 'r': 5563, 'sr': 144.6, 'w': 210, 'econ': 8.67}, ['Finisher', 'Power Hitter']),
+      ('Hardik Pandya', 'AR', 'India', false, 200, 'Marquee', 88, {'m': 309, 'r': 5563, 'sr': 144.6, 'w': 210, 'econ': 8.67}, ['Finisher', 'Power Hitter', 'Captain']),
       ('Rashid Khan', 'BOWL', 'Afghanistan', true, 200, 'Marquee', 97, {'m': 380, 'w': 473, 'econ': 6.83}, ['Spinner', 'Death Specialist']),
       ('Pat Cummins', 'BOWL', 'Australia', true, 200, 'Marquee', 83, {'m': 156, 'w': 170, 'econ': 8.41}, ['Captain', 'Powerplay Bowler']),
-      ('Jos Buttler', 'WK', 'England', true, 200, 'Marquee', 92, {'m': 418, 'r': 12598, 'sr': 148.1}, ['Powerplay Opener', 'Power Hitter']),
-      ('Rishabh Pant', 'WK', 'India', false, 200, 'Marquee', 86, {'m': 219, 'r': 5450, 'sr': 143.5}, ['Power Hitter', 'Finisher']),
-      ('Suryakumar Yadav', 'BAT', 'India', false, 200, 'Marquee', 91, {'m': 341, 'r': 9190, 'sr': 155.5}, ['360° Striker', 'Middle-Overs Accelerator']),
+      ('Jos Buttler', 'WK', 'England', true, 200, 'Marquee', 92, {'m': 418, 'r': 12598, 'sr': 148.1}, ['Powerplay Opener', 'Power Hitter', 'Captain']),
+      ('Rishabh Pant', 'WK', 'India', false, 200, 'Marquee', 86, {'m': 219, 'r': 5450, 'sr': 143.5}, ['Power Hitter', 'Finisher', 'Captain']),
+      ('Suryakumar Yadav', 'BAT', 'India', false, 200, 'Marquee', 91, {'m': 341, 'r': 9190, 'sr': 155.5}, ['360° Striker', 'Middle-Overs Accelerator', 'Captain']),
 
       // Batters Set
-      ('Shubman Gill', 'BAT', 'India', false, 150, 'Batters', 89, {'m': 187, 'r': 6079, 'sr': 141.2}, ['Powerplay Opener', 'Anchor']),
+      ('Shubman Gill', 'BAT', 'India', false, 150, 'Batters', 89, {'m': 187, 'r': 6079, 'sr': 141.2}, ['Powerplay Opener', 'Anchor', 'Captain']),
       ('Yashasvi Jaiswal', 'BAT', 'India', false, 150, 'Batters', 88, {'m': 119, 'r': 3593, 'sr': 151.8}, ['Powerplay Opener', 'Aggressive']),
       ('Travis Head', 'BAT', 'Australia', true, 200, 'Batters', 87, {'m': 188, 'r': 4962, 'sr': 150.8}, ['Powerplay Opener', 'Power Hitter']),
       ('Shreyas Iyer', 'BAT', 'India', false, 150, 'Batters', 87, {'m': 259, 'r': 7320, 'sr': 140.3}, ['Captain', 'Anchor']),
@@ -155,7 +155,7 @@ class IplPreset {
       // All-Rounders Set
       ('Ravindra Jadeja', 'AR', 'India', false, 200, 'All-Rounders', 87, {'m': 338, 'r': 4034, 'sr': 130.2, 'w': 231, 'econ': 7.59}, ['Spinner', 'Finisher']),
       ('Sunil Narine', 'AR', 'West Indies', true, 150, 'All-Rounders', 97, {'m': 580, 'r': 4919, 'sr': 148.4, 'w': 592, 'econ': 6.16}, ['Spinner', 'Powerplay Opener']),
-      ('Axar Patel', 'AR', 'India', false, 150, 'All-Rounders', 89, {'m': 312, 'r': 3387, 'sr': 131.4, 'w': 270, 'econ': 7.48}, ['Spinner', 'Economy']),
+      ('Axar Patel', 'AR', 'India', false, 150, 'All-Rounders', 89, {'m': 312, 'r': 3387, 'sr': 131.4, 'w': 270, 'econ': 7.48}, ['Spinner', 'Economy', 'Captain']),
       ('Cameron Green', 'AR', 'Australia', true, 150, 'All-Rounders', 82, {'m': 83, 'r': 1770, 'sr': 147.9, 'w': 37, 'econ': 9.4}, ['Power Hitter', 'Pace AR']),
       ('Marcus Stoinis', 'AR', 'Australia', true, 100, 'All-Rounders', 86, {'m': 384, 'r': 7711, 'sr': 138.5, 'w': 208, 'econ': 8.93}, ['Finisher', 'Power Hitter']),
       ('Shivam Dube', 'AR', 'India', false, 100, 'All-Rounders', 83, {'m': 215, 'r': 3995, 'sr': 146.1, 'w': 85, 'econ': 9.39}, ['Spin Basher', 'Finisher']),
@@ -165,10 +165,10 @@ class IplPreset {
       ('Venkatesh Iyer', 'AR', 'India', false, 100, 'All-Rounders', 84, {'m': 113, 'r': 2711, 'sr': 141.3, 'w': 30, 'econ': 7.6}, ['Power Hitter', 'Big-Match']),
 
       // Wicketkeepers Set
-      ('KL Rahul', 'WK', 'India', false, 200, 'Wicketkeepers', 91, {'m': 237, 'r': 8262, 'sr': 139.6}, ['Anchor', 'Powerplay Opener']),
+      ('KL Rahul', 'WK', 'India', false, 200, 'Wicketkeepers', 91, {'m': 237, 'r': 8262, 'sr': 139.6}, ['Anchor', 'Powerplay Opener', 'Captain']),
       ('Sanju Samson', 'WK', 'India', false, 150, 'Wicketkeepers', 88, {'m': 309, 'r': 8055, 'sr': 144.4}, ['Power Hitter', 'Captain']),
       ('Heinrich Klaasen', 'WK', 'South Africa', true, 200, 'Wicketkeepers', 88, {'m': 241, 'r': 6099, 'sr': 153.7}, ['Finisher', 'Spin Basher']),
-      ('Nicholas Pooran', 'WK', 'West Indies', true, 150, 'Wicketkeepers', 88, {'m': 486, 'r': 11961, 'sr': 147.7}, ['Finisher', 'Power Hitter']),
+      ('Nicholas Pooran', 'WK', 'West Indies', true, 150, 'Wicketkeepers', 88, {'m': 486, 'r': 11961, 'sr': 147.7}, ['Finisher', 'Power Hitter', 'Captain']),
       ('Ishan Kishan', 'WK', 'India', false, 150, 'Wicketkeepers', 89, {'m': 226, 'r': 6417, 'sr': 145.6}, ['Powerplay Opener', 'Left-Hander']),
       ('Quinton de Kock', 'WK', 'South Africa', true, 150, 'Wicketkeepers', 89, {'m': 402, 'r': 11490, 'sr': 138.7}, ['Powerplay Opener', 'Keeper']),
       ('Phil Salt', 'WK', 'England', true, 100, 'Wicketkeepers', 89, {'m': 309, 'r': 7818, 'sr': 153.9}, ['Powerplay Opener', 'Aggressive']),
@@ -255,7 +255,7 @@ class IplPreset {
       ('Wanindu Hasaranga', 'AR', 'Sri Lanka', true, 150, 'All-Rounders', 94, {'m': 228, 'r': 2158, 'sr': 141.8, 'w': 334, 'econ': 7.22}, ['Spinner', 'Googly']),
       ('Azmatullah Omarzai', 'AR', 'Afghanistan', true, 75, 'All-Rounders', 83, {'m': 86, 'r': 1149, 'sr': 144.3, 'w': 88, 'econ': 9.04}, ['Pace AR', 'Swing']),
       ('Romario Shepherd', 'AR', 'West Indies', true, 75, 'All-Rounders', 84, {'m': 275, 'r': 2816, 'sr': 152.3, 'w': 235, 'econ': 9.4}, ['Finisher', 'Power Hitter']),
-      ('Mitchell Santner', 'AR', 'New Zealand', true, 100, 'All-Rounders', 89, {'m': 253, 'r': 2669, 'sr': 132.1, 'w': 265, 'econ': 7.2}, ['Spinner', 'Economy']),
+      ('Mitchell Santner', 'AR', 'New Zealand', true, 100, 'All-Rounders', 89, {'m': 253, 'r': 2669, 'sr': 132.1, 'w': 265, 'econ': 7.2}, ['Spinner', 'Economy', 'Captain']),
       ('Jason Holder', 'AR', 'West Indies', true, 100, 'All-Rounders', 89, {'m': 357, 'r': 3670, 'sr': 139.0, 'w': 405, 'econ': 8.42}, ['Pace AR', 'Bounce']),
       ('Sikandar Raza', 'AR', 'Zimbabwe', true, 75, 'All-Rounders', 89, {'m': 319, 'r': 6174, 'sr': 136.1, 'w': 234, 'econ': 7.42}, ['Spinner', 'Finisher']),
       ('Ben Stokes', 'AR', 'England', true, 200, 'All-Rounders', 83, {'m': 121, 'r': 2446, 'sr': 135.0, 'w': 76, 'econ': 8.7}, ['Big-Match', 'Captain']),

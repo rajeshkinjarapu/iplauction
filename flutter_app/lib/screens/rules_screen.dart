@@ -404,7 +404,7 @@ class RulesScreen extends StatelessWidget {
               const _InfoStrip(
                 icon: Icons.balance_rounded,
                 accent: _purple,
-                text: 'Mandatory Captain: Every team must have at least 1 Captain or it is disqualified! Tie-Breaker: Qualified → Total Score → Purse Left → Avg Rating.',
+                text: 'No Captain Penalty: Missing a Captain deducts −15 PTS (20 Captains in pool). Tie-Breaker: Qualified → Total Score → Purse Left → Avg Rating.',
               ),
             ],
           ),
@@ -499,7 +499,7 @@ class RulesScreen extends StatelessWidget {
               const _InfoStrip(
                 icon: Icons.verified_user_rounded,
                 accent: _emerald,
-                text: 'Only squads meeting min size + at least 1 Captain qualify for prizes. Cancelled rooms or 0 qualified squads receive a 100% auto-refund.',
+                text: 'Only squads meeting min size qualify for prizes (no Captain = −15 PTS penalty). Cancelled rooms or 0 qualified squads receive a 100% auto-refund.',
               ),
             ],
           ),

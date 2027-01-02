@@ -961,7 +961,7 @@ class _AdminBestTeamsScreenState extends State<AdminBestTeamsScreen> {
       ('PP / Swing', '+5 Bal', eval.hasPowerplay),
       ('Spinner', '+5 Bal', eval.hasSpinner),
       ('Finisher', '+5 Bal', eval.hasFinisher),
-      ('Captain', 'MUST • +30 Chem', eval.hasCaptain),
+      ('Captain', '+30 Chem • −15 if none', eval.hasCaptain),
       ('Open/Anchor', '+25 Chem', eval.hasOpenerOrAnchor),
     ];
 

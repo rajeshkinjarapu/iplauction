@@ -34,18 +34,18 @@ const IPL_TEAMS = [
 // Prices stored in Lakhs (100 = 1 Cr, 200 = 2 Cr, 50 = 50 L)
 const IPL_PLAYERS = [
   // Marquee Set
-  { name: 'Virat Kohli', role: 'BAT', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 90, stats: { m: 400, r: 13299, sr: 135.1 }, traits: ['Anchor', 'Chase Master'] },
+  { name: 'Virat Kohli', role: 'BAT', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 90, stats: { m: 400, r: 13299, sr: 135.1 }, traits: ['Anchor', 'Chase Master', 'Captain'] },
   { name: 'Jasprit Bumrah', role: 'BOWL', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 96, stats: { m: 261, w: 320, econ: 7.04 }, traits: ['Death Specialist', 'Powerplay Bowler'] },
   { name: 'Rohit Sharma', role: 'BAT', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 86, stats: { m: 434, r: 11356, sr: 135.4 }, traits: ['Powerplay Opener', 'Captain'] },
-  { name: 'Hardik Pandya', role: 'AR', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 88, stats: { m: 309, r: 5563, sr: 144.6, w: 210, econ: 8.67 }, traits: ['Finisher', 'Power Hitter'] },
+  { name: 'Hardik Pandya', role: 'AR', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 88, stats: { m: 309, r: 5563, sr: 144.6, w: 210, econ: 8.67 }, traits: ['Finisher', 'Power Hitter', 'Captain'] },
   { name: 'Rashid Khan', role: 'BOWL', country: 'Afghanistan', overseas: true, basePrice: 200, set: 'Marquee', rating: 97, stats: { m: 380, w: 473, econ: 6.83 }, traits: ['Spinner', 'Death Specialist'] },
   { name: 'Pat Cummins', role: 'BOWL', country: 'Australia', overseas: true, basePrice: 200, set: 'Marquee', rating: 83, stats: { m: 156, w: 170, econ: 8.41 }, traits: ['Captain', 'Powerplay Bowler'] },
-  { name: 'Jos Buttler', role: 'WK', country: 'England', overseas: true, basePrice: 200, set: 'Marquee', rating: 92, stats: { m: 418, r: 12598, sr: 148.1 }, traits: ['Powerplay Opener', 'Power Hitter'] },
-  { name: 'Rishabh Pant', role: 'WK', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 86, stats: { m: 219, r: 5450, sr: 143.5 }, traits: ['Power Hitter', 'Finisher'] },
-  { name: 'Suryakumar Yadav', role: 'BAT', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 91, stats: { m: 341, r: 9190, sr: 155.5 }, traits: ['360° Striker', 'Middle-Overs Accelerator'] },
+  { name: 'Jos Buttler', role: 'WK', country: 'England', overseas: true, basePrice: 200, set: 'Marquee', rating: 92, stats: { m: 418, r: 12598, sr: 148.1 }, traits: ['Powerplay Opener', 'Power Hitter', 'Captain'] },
+  { name: 'Rishabh Pant', role: 'WK', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 86, stats: { m: 219, r: 5450, sr: 143.5 }, traits: ['Power Hitter', 'Finisher', 'Captain'] },
+  { name: 'Suryakumar Yadav', role: 'BAT', country: 'India', overseas: false, basePrice: 200, set: 'Marquee', rating: 91, stats: { m: 341, r: 9190, sr: 155.5 }, traits: ['360° Striker', 'Middle-Overs Accelerator', 'Captain'] },
 
   // Batters Set
-  { name: 'Shubman Gill', role: 'BAT', country: 'India', overseas: false, basePrice: 150, set: 'Batters', rating: 89, stats: { m: 187, r: 6079, sr: 141.2 }, traits: ['Powerplay Opener', 'Anchor'] },
+  { name: 'Shubman Gill', role: 'BAT', country: 'India', overseas: false, basePrice: 150, set: 'Batters', rating: 89, stats: { m: 187, r: 6079, sr: 141.2 }, traits: ['Powerplay Opener', 'Anchor', 'Captain'] },
   { name: 'Yashasvi Jaiswal', role: 'BAT', country: 'India', overseas: false, basePrice: 150, set: 'Batters', rating: 88, stats: { m: 119, r: 3593, sr: 151.8 }, traits: ['Powerplay Opener', 'Aggressive'] },
   { name: 'Travis Head', role: 'BAT', country: 'Australia', overseas: true, basePrice: 200, set: 'Batters', rating: 87, stats: { m: 188, r: 4962, sr: 150.8 }, traits: ['Powerplay Opener', 'Power Hitter'] },
   { name: 'Shreyas Iyer', role: 'BAT', country: 'India', overseas: false, basePrice: 150, set: 'Batters', rating: 87, stats: { m: 259, r: 7320, sr: 140.3 }, traits: ['Captain', 'Anchor'] },
@@ -60,7 +60,7 @@ const IPL_PLAYERS = [
   // All-Rounders Set
   { name: 'Ravindra Jadeja', role: 'AR', country: 'India', overseas: false, basePrice: 200, set: 'All-Rounders', rating: 87, stats: { m: 338, r: 4034, sr: 130.2, w: 231, econ: 7.59 }, traits: ['Spinner', 'Finisher'] },
   { name: 'Sunil Narine', role: 'AR', country: 'West Indies', overseas: true, basePrice: 150, set: 'All-Rounders', rating: 97, stats: { m: 580, r: 4919, sr: 148.4, w: 592, econ: 6.16 }, traits: ['Spinner', 'Powerplay Opener'] },
-  { name: 'Axar Patel', role: 'AR', country: 'India', overseas: false, basePrice: 150, set: 'All-Rounders', rating: 89, stats: { m: 312, r: 3387, sr: 131.4, w: 270, econ: 7.48 }, traits: ['Spinner', 'Economy'] },
+  { name: 'Axar Patel', role: 'AR', country: 'India', overseas: false, basePrice: 150, set: 'All-Rounders', rating: 89, stats: { m: 312, r: 3387, sr: 131.4, w: 270, econ: 7.48 }, traits: ['Spinner', 'Economy', 'Captain'] },
   { name: 'Cameron Green', role: 'AR', country: 'Australia', overseas: true, basePrice: 150, set: 'All-Rounders', rating: 82, stats: { m: 83, r: 1770, sr: 147.9, w: 37, econ: 9.4 }, traits: ['Power Hitter', 'Pace AR'] },
   { name: 'Marcus Stoinis', role: 'AR', country: 'Australia', overseas: true, basePrice: 100, set: 'All-Rounders', rating: 86, stats: { m: 384, r: 7711, sr: 138.5, w: 208, econ: 8.93 }, traits: ['Finisher', 'Power Hitter'] },
   { name: 'Shivam Dube', role: 'AR', country: 'India', overseas: false, basePrice: 100, set: 'All-Rounders', rating: 83, stats: { m: 215, r: 3995, sr: 146.1, w: 85, econ: 9.39 }, traits: ['Spin Basher', 'Finisher'] },
@@ -70,10 +70,10 @@ const IPL_PLAYERS = [
   { name: 'Venkatesh Iyer', role: 'AR', country: 'India', overseas: false, basePrice: 100, set: 'All-Rounders', rating: 84, stats: { m: 113, r: 2711, sr: 141.3, w: 30, econ: 7.6 }, traits: ['Power Hitter', 'Big-Match'] },
 
   // Wicketkeepers Set
-  { name: 'KL Rahul', role: 'WK', country: 'India', overseas: false, basePrice: 200, set: 'Wicketkeepers', rating: 91, stats: { m: 237, r: 8262, sr: 139.6 }, traits: ['Anchor', 'Powerplay Opener'] },
+  { name: 'KL Rahul', role: 'WK', country: 'India', overseas: false, basePrice: 200, set: 'Wicketkeepers', rating: 91, stats: { m: 237, r: 8262, sr: 139.6 }, traits: ['Anchor', 'Powerplay Opener', 'Captain'] },
   { name: 'Sanju Samson', role: 'WK', country: 'India', overseas: false, basePrice: 150, set: 'Wicketkeepers', rating: 88, stats: { m: 309, r: 8055, sr: 144.4 }, traits: ['Power Hitter', 'Captain'] },
   { name: 'Heinrich Klaasen', role: 'WK', country: 'South Africa', overseas: true, basePrice: 200, set: 'Wicketkeepers', rating: 88, stats: { m: 241, r: 6099, sr: 153.7 }, traits: ['Finisher', 'Spin Basher'] },
-  { name: 'Nicholas Pooran', role: 'WK', country: 'West Indies', overseas: true, basePrice: 150, set: 'Wicketkeepers', rating: 88, stats: { m: 486, r: 11961, sr: 147.7 }, traits: ['Finisher', 'Power Hitter'] },
+  { name: 'Nicholas Pooran', role: 'WK', country: 'West Indies', overseas: true, basePrice: 150, set: 'Wicketkeepers', rating: 88, stats: { m: 486, r: 11961, sr: 147.7 }, traits: ['Finisher', 'Power Hitter', 'Captain'] },
   { name: 'Ishan Kishan', role: 'WK', country: 'India', overseas: false, basePrice: 150, set: 'Wicketkeepers', rating: 89, stats: { m: 226, r: 6417, sr: 145.6 }, traits: ['Powerplay Opener', 'Left-Hander'] },
   { name: 'Quinton de Kock', role: 'WK', country: 'South Africa', overseas: true, basePrice: 150, set: 'Wicketkeepers', rating: 89, stats: { m: 402, r: 11490, sr: 138.7 }, traits: ['Powerplay Opener', 'Keeper'] },
   { name: 'Phil Salt', role: 'WK', country: 'England', overseas: true, basePrice: 100, set: 'Wicketkeepers', rating: 89, stats: { m: 309, r: 7818, sr: 153.9 }, traits: ['Powerplay Opener', 'Aggressive'] },
@@ -160,7 +160,7 @@ const IPL_PLAYERS = [
   { name: 'Wanindu Hasaranga', role: 'AR', country: 'Sri Lanka', overseas: true, basePrice: 150, set: 'All-Rounders', rating: 94, stats: { m: 228, r: 2158, sr: 141.8, w: 334, econ: 7.22 }, traits: ['Spinner', 'Googly'] },
   { name: 'Azmatullah Omarzai', role: 'AR', country: 'Afghanistan', overseas: true, basePrice: 75, set: 'All-Rounders', rating: 83, stats: { m: 86, r: 1149, sr: 144.3, w: 88, econ: 9.04 }, traits: ['Pace AR', 'Swing'] },
   { name: 'Romario Shepherd', role: 'AR', country: 'West Indies', overseas: true, basePrice: 75, set: 'All-Rounders', rating: 84, stats: { m: 275, r: 2816, sr: 152.3, w: 235, econ: 9.4 }, traits: ['Finisher', 'Power Hitter'] },
-  { name: 'Mitchell Santner', role: 'AR', country: 'New Zealand', overseas: true, basePrice: 100, set: 'All-Rounders', rating: 89, stats: { m: 253, r: 2669, sr: 132.1, w: 265, econ: 7.2 }, traits: ['Spinner', 'Economy'] },
+  { name: 'Mitchell Santner', role: 'AR', country: 'New Zealand', overseas: true, basePrice: 100, set: 'All-Rounders', rating: 89, stats: { m: 253, r: 2669, sr: 132.1, w: 265, econ: 7.2 }, traits: ['Spinner', 'Economy', 'Captain'] },
   { name: 'Jason Holder', role: 'AR', country: 'West Indies', overseas: true, basePrice: 100, set: 'All-Rounders', rating: 89, stats: { m: 357, r: 3670, sr: 139.0, w: 405, econ: 8.42 }, traits: ['Pace AR', 'Bounce'] },
   { name: 'Sikandar Raza', role: 'AR', country: 'Zimbabwe', overseas: true, basePrice: 75, set: 'All-Rounders', rating: 89, stats: { m: 319, r: 6174, sr: 136.1, w: 234, econ: 7.42 }, traits: ['Spinner', 'Finisher'] },
   { name: 'Ben Stokes', role: 'AR', country: 'England', overseas: true, basePrice: 200, set: 'All-Rounders', rating: 83, stats: { m: 121, r: 2446, sr: 135.0, w: 76, econ: 8.7 }, traits: ['Big-Match', 'Captain'] },

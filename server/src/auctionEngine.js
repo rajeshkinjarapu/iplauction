@@ -205,15 +205,16 @@ function computeEvaluations(room) {
       chemistryScore = Math.min(100, chemistryScore);
 
       const hasMinSquad = count >= minReq;
-      const qualified = hasMinSquad && hasCaptain;
+      const qualified = hasMinSquad;
       // Leftover purse gives 0 bonus points (prevents cheap-player hoarding); used ONLY as tie-breaker!
       const purseBonus = 0;
+      const captainPenalty = count > 0 && !hasCaptain ? 15 : 0;
 
       const baseScore =
         count === 0
           ? 0
           : Math.round(statsScore * 0.4 + balance * 0.35 + valueScore * 0.15 + chemistryScore * 0.1);
-      const overallScore = count === 0 ? 0 : Math.min(99, baseScore);
+      const overallScore = count === 0 ? 0 : Math.max(0, Math.min(99, baseScore - captainPenalty));
 
       let grade = 'C';
       if (overallScore >= 90) grade = 'A+';
@@ -230,8 +231,8 @@ function computeEvaluations(room) {
         title = 'Incomplete Squad';
         verdict = `Needs ${minReq - count} more player${minReq - count === 1 ? '' : 's'} (min ${minReq}) to qualify for the winner ranking.`;
       } else if (!hasCaptain) {
-        title = 'No Captain (Disqualified)';
-        verdict = 'Must draft at least 1 Captain to qualify for the winner ranking and prizes.';
+        title = 'No Captain (−15 PTS)';
+        verdict = 'Missing a Captain — −15 PTS penalty applied to overall score.';
       } else if (hasDeath && hasPowerplay && hasFinisher && hasSpinner && overallScore >= 84) {
         title = 'Complete Phase XI';
         verdict = 'Covers powerplay strikes, middle-overs spin, finishers & death bowling.';
@@ -1092,7 +1093,7 @@ function scalePoolForTeams(room) {
       (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)
     );
 
-  // Always keep top-rated Marquee players AND enough Captains so every team can meet the mandatory Captain rule
+  // Always keep top-rated Marquee players AND enough Captains so every team has fair access to Captains
   const marquee = sortByRatingDesc(pending.filter((p) => p.set === 'Marquee'));
   const chosenIds = new Set(marquee.slice(0, needPending).map((p) => p.id));
   const chosenPending = marquee.slice(0, needPending);

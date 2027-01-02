@@ -416,9 +416,7 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                       Text(
                         evals.first.qualified
                             ? 'Grade ${evals.first.grade} • Score ${evals.first.overallScore}/100 • ${evals.first.title}'
-                            : evals.first.playerCount < _snap.rules.minSquad
-                                ? 'Min ${_snap.rules.minSquad} players & 1 Captain required • Current: ${evals.first.playerCount}'
-                                : 'Disqualified: Must draft at least 1 Captain to qualify',
+                            : 'Min ${_snap.rules.minSquad} players required • Current: ${evals.first.playerCount}',
                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.black87),
                       ),
                     ],
@@ -493,18 +491,22 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                               Flexible(
                                 child: Text('${e.name} (${e.code})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: _ink)),
                               ),
-                              if (!e.qualified) ...[
+                              if (!e.qualified || !e.hasCaptain) ...[
                                 const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFEF2F2),
+                                    color: !e.qualified ? const Color(0xFFFEF2F2) : const Color(0xFFFEF3C7),
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFFCA5A5)),
+                                    border: Border.all(color: !e.qualified ? const Color(0xFFFCA5A5) : const Color(0xFFFCD34D)),
                                   ),
                                   child: Text(
-                                    e.playerCount < _snap.rules.minSquad ? 'INCOMPLETE' : 'NO CAPTAIN',
-                                    style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFDC2626)),
+                                    !e.qualified ? 'INCOMPLETE' : 'NO CAPTAIN -15',
+                                    style: TextStyle(
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: !e.qualified ? const Color(0xFFDC2626) : const Color(0xFFB45309),
+                                    ),
                                   ),
                                 ),
                               ],
